@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/* KiranaMart design system: token colours/fonts/radius, then ui-web component styles
+   (ui-web's styles.css also tells Tailwind to scan its components).
+   Never add colours here; change @kiranamart/tokens in qc-design-system instead. */
+@import '@kiranamart/tokens/tailwind.css';
+@import '@kiranamart/ui-web/styles.css';
+
+@layer base {
+  body {
+    @apply bg-background text-foreground;
+  }
+}
