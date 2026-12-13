@@ -1,0 +1,47 @@
+# Customer web: structure and rules (KAN-61)
+
+## Folders
+```
+src/
+  app/                       routes only: thin pages that compose feature components
+    (shop)/                  public shopping pages, shared header + footer
+      layout.tsx
+      page.tsx               home
+      (later) c/[slug]/      category  ·  p/[slug]/  product  ·  cart/  ·  checkout/
+    (later) (account)/       login, orders, addresses
+    api/health/route.ts      probe for Docker HEALTHCHECK and Kubernetes
+    layout.tsx               <html lang="en-IN">, fonts, globals.css, site metadata
+    not-found.tsx
+    robots.ts  sitemap.ts  manifest.ts
+  features/<module>/         one folder per module (home, catalog, cart, checkout, orders, account)
+    components/              one component per file
+    api/                     one TanStack Query hook per operation:
+                             use-<x>-list.ts, use-<x>.ts, use-create-<x>.ts, use-update-<x>.ts, use-delete-<x>.ts
+    schemas/                 zod schema per entity (forms)
+  config/site.ts             site settings from env (runtime)
+  lib/
+    seo/build-metadata.ts    canonical URL, Open Graph, robots for every page
+    security/headers.ts      security headers + request id (used by proxy.ts)
+    (later) api/backend.ts   @kiranamart/api-customer client (server side, CUSTOMER_API_URL)
+  proxy.ts                   X-Request-Id + security headers on every response
+  styles/globals.css         Tailwind + design system CSS only
+e2e/                         Playwright smoke tests on the production build
+```
+
+## SOLID in practice
+- **One reason to change per file:** a page file only composes components, a component only renders, a hook only talks to the API for one operation, `buildMetadata` only builds SEO tags.
+- **Create and edit share one form component** (e.g. `address-form.tsx`), fed by `use-create-address.ts` or `use-update-address.ts`. Validation lives once in `schemas/`.
+- **Depend on the contract, not on fetch:** data comes from the typed `@kiranamart/api-customer` client, so a backend change shows up as a type error, not a runtime bug.
+- **Small shared pieces stay shared** (`config/`, `lib/`): no copy per module.
+
+## SEO rules
+- Every page exports `generateMetadata` (or `metadata`) built with `buildMetadata(getSiteConfig(), { title, description, path })`.
+- Public catalog pages are server-rendered. They add their URLs to `sitemap.ts`.
+- `SITE_INDEXING=true` only in production. Everywhere else, robots.txt says `Disallow: /` and pages send `noindex, nofollow`.
+
+## Runtime config (one image for all environments)
+`SITE_URL`, `SITE_INDEXING` and `APP_ENV` are read per request (`connection()`), not at build time. That is why the home page is rendered on demand: a CDN (Cloudflare) can cache it later.
+
+## Docker
+- Multi-stage build: `deps`, then `build`, then `run`. The run stage uses `node:22-alpine` with Next `standalone`, runs as the `node` user, listens on port 3000 and has a `HEALTHCHECK` on `/api/health`.
+- The GitHub Packages token is passed only as a BuildKit secret: `--secret id=npmrc,src=$HOME/.npmrc`.

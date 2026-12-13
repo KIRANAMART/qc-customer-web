@@ -3,24 +3,27 @@
 Customer shopping website (like Blinkit web): browse, cart, pay, track. Public product and category pages must be SEO-friendly. Same account and cart as the mobile app.
 
 ## Status
-Empty repo. The Next.js skeleton comes in **KAN-61 (APP-1)**; until then there is no code to run.
+KAN-61 (APP-1) added the skeleton: Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, design system `@kiranamart/tokens` + `@kiranamart/ui-web`, placeholder home, SEO basics, `/api/health`, Dockerfile and CI. The dev deploy (GHCR push, Helm values, Argo CD, HTTPS) is KAN-73.
 
-## Commands (planned, pnpm + Node 22, same as qc-admin-web)
+## Commands (pnpm 10, Node 22)
 | Task | Command |
 |---|---|
-| Install | `pnpm install` |
-| Run | `pnpm dev` |
-| Build | `pnpm build` |
-| Type check / lint | `pnpm typecheck`, `pnpm lint` |
-| **Tests** | none yet; Vitest + Playwright are added with the skeleton |
+| Install | `pnpm install` (needs a classic GitHub token with `read:packages` in `~/.npmrc`) |
+| Run (dev) | `pnpm dev` then open http://localhost:3000 |
+| Build | `pnpm build` (Next `standalone` output) |
+| Type check | `pnpm typecheck` |
+| Lint / format | `pnpm lint` (oxlint), `pnpm format` (oxfmt) |
+| **Unit tests** | `pnpm test` (Vitest + Testing Library, files `src/**/*.test.ts(x)`) |
+| **Smoke tests** | `pnpm test:e2e` (Playwright, `e2e/`; builds and starts the app on 127.0.0.1:3200 with `SITE_URL=https://shop.example.test`) |
+| Docker image | `DOCKER_BUILDKIT=1 docker build --secret id=npmrc,src=$HOME/.npmrc -t qc-customer-web:local .` then `docker run --rm -p 3200:3000 -e SITE_URL=http://localhost:3200 qc-customer-web:local` |
 
-Update this table when APP-1 lands.
+CI (`.github/workflows/pr-checks.yml`): governance, `quality / Node quality (lint, typecheck, test, build)` (shared `node-quality.yml@v1` with GitHub Packages), "Playwright smoke" and "Docker image (build + health check)". All four are required on `main`.
 
-## Rules
-- Next.js (App Router, TypeScript), UI only from `@qc/ui-web` and `@qc/tokens` (qc-design-system).
-- Backend access only through the generated `/customer/v1` API client.
-- Product/category pages: server-rendered with metadata, canonical URLs and sitemap entries.
-- Web uses browser notifications + SMS/WhatsApp; push, deep links and background location are mobile-only.
+## Structure
+- Routes in `src/app`: shopping pages in the `(shop)` route group (shared header/footer layout); later `(account)` for login/orders. `robots.ts`, `sitemap.ts`, `manifest.ts`, `api/health/route.ts` at the top.
+- Feature code in `src/features/<module>/` (home now; catalog, cart, checkout, orders, account later): `components/` one component per file, `api/` one hook per operation (`use-create-x.ts`, `use-update-x.ts`, `use-delete-x.ts`, `use-x-list.ts`), `schemas/` zod per entity. Create and edit share one form component.
+- Shared code: `src/config/site.ts` (site settings from env), `src/lib/seo/build-metadata.ts`, `src/lib/security/headers.ts`. `src/proxy.ts` adds `X-Request-Id` and security headers.
+- Full rules: [docs/structure.md](docs/structure.md).
 
 ## How we work (all KiranaMart repos)
 - Every change starts from a Jira ticket in project **KAN** (kiranamartshop.atlassian.net).
