@@ -77,7 +77,7 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       # The workflow token goes into the build only as a BuildKit secret (never a layer).
       - name: Write npmrc for the build secret
         run: |
