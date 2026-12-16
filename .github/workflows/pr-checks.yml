@@ -86,7 +86,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
       - name: Build image (no push; push to GHCR comes with KAN-73)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
