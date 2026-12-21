@@ -23,6 +23,7 @@ export function PhoneStep({
   googleLoading,
   onSent,
   onGoogle,
+  onGoogleError,
   onUseEmail
 }: {
   initialPhone?: string;
@@ -31,7 +32,9 @@ export function PhoneStep({
   googleError?: string | null;
   googleLoading?: boolean;
   onSent: (phone: string, sent: OtpSent) => void;
-  onGoogle: () => void;
+  /** Google Identity Services gave an ID token (KAN-174). */
+  onGoogle: (idToken: string) => void;
+  onGoogleError: () => void;
   onUseEmail: () => void;
 }) {
   const [value, setValue] = useState(formatMobileInput(initialPhone.replace(/^\+91/, '')));
@@ -131,7 +134,12 @@ export function PhoneStep({
 
       <OrDivider />
 
-      <GoogleButton onClick={onGoogle} loading={googleLoading} disabled={requestOtp.isPending} />
+      <GoogleButton
+        onIdToken={onGoogle}
+        onError={onGoogleError}
+        loading={googleLoading}
+        disabled={requestOtp.isPending}
+      />
       <Button type='button' variant='link' onClick={onUseEmail} disabled={requestOtp.isPending}>
         Use email instead
       </Button>

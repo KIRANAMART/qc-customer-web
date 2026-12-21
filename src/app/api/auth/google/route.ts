@@ -1,6 +1,6 @@
 // POST /api/auth/google  { idToken } -> signs in (200), or 202 phone_required with a link token:
 // the customer then verifies a mobile by OTP and the token links Google to that account.
-// The button gets a real Google ID token only with IAM-I5 (Google Identity Services).
+// The ID token comes from Google Identity Services (src/lib/google/identity-services.ts, KAN-174).
 import { NextResponse } from 'next/server';
 import { googleSignInSchema } from '@/features/auth/schemas/link-token';
 import { getAuthAdapter } from '@/lib/auth/adapters';

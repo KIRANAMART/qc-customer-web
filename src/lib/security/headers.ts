@@ -8,7 +8,8 @@ export function securityHeaders(appEnv = process.env.APP_ENV): Record<string, st
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
-    'Cross-Origin-Opener-Policy': 'same-origin'
+    // allow-popups: Google sign-in (KAN-174) opens Google's account picker in a popup.
+    'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
   };
   // HTTPS-only for a year, but never on localhost (it would stick in the browser)
   if (appEnv === 'production' || appEnv === 'staging') {

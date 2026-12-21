@@ -27,7 +27,9 @@ export default defineConfig({
       // Read at runtime by the server, so the same build works for every environment.
       SITE_URL: E2E_SITE_URL,
       SITE_INDEXING: 'false',
-      APP_ENV: 'test'
+      APP_ENV: 'test',
+      // Google sign-in on, with Google's script replaced by e2e/support/fake-google.ts (KAN-174)
+      GOOGLE_CLIENT_ID: 'e2e-google-client'
     }
   }
 });

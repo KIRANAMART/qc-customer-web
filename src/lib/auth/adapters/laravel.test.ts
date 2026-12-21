@@ -114,4 +114,31 @@ describe('laravel customer auth adapter', () => {
     });
     await expect(adapter.login('a@b.c', 'x')).rejects.toMatchObject({ code: 'SERVER_ERROR' });
   });
+
+  it('passes the browser IP and request id to the backend (KAN-174)', async () => {
+    const calls: Request[] = [];
+    const adapter = createLaravelAuthAdapter({
+      fetch: async (req) => {
+        calls.push(req);
+        return new Response(
+          JSON.stringify({
+            data: {
+              phone: '+919876543210',
+              expires_at: '2026-12-21T10:05:00Z',
+              resend_available_at: '2026-12-21T10:00:30Z',
+              resends_left: 3
+            }
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      },
+      forwardedHeaders: async () => ({
+        'X-Forwarded-For': '203.0.113.7',
+        'X-Request-Id': 'req_abc12345'
+      })
+    });
+    await adapter.requestOtp('+919876543210');
+    expect(calls[0]?.headers.get('x-forwarded-for')).toBe('203.0.113.7');
+    expect(calls[0]?.headers.get('x-request-id')).toBe('req_abc12345');
+  });
 });
