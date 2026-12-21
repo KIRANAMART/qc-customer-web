@@ -3,6 +3,7 @@
 import type { components } from '@kiranamart/api-customer';
 import { createBackendClient } from '@/lib/api/backend';
 import { AuthError, isAuthErrorCode } from '../errors';
+import { currentForwardedHeaders } from '../forwarded-headers';
 import type {
   CustomerAuthAdapter,
   CustomerUser,
@@ -107,8 +108,21 @@ function required<T>(data: T | undefined): T {
 
 const bearer = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
 
-export function createLaravelAuthAdapter(options: { fetch?: FetchFn } = {}): CustomerAuthAdapter {
-  const api = () => createBackendClient(options.fetch ? { fetch: options.fetch } : {});
+interface LaravelAdapterOptions {
+  fetch?: FetchFn;
+  /** Browser IP + request id to pass to the backend (KAN-174); defaults to the current request. */
+  forwardedHeaders?: () => Promise<Record<string, string>>;
+}
+
+export function createLaravelAuthAdapter(options: LaravelAdapterOptions = {}): CustomerAuthAdapter {
+  const forwarded = options.forwardedHeaders ?? currentForwardedHeaders;
+  const backendFetch: FetchFn = async (request) => {
+    for (const [name, value] of Object.entries(await forwarded())) {
+      if (!request.headers.has(name)) request.headers.set(name, value);
+    }
+    return (options.fetch ?? fetch)(request);
+  };
+  const api = () => createBackendClient({ fetch: backendFetch });
 
   return {
     async requestOtp(phone): Promise<OtpSent> {

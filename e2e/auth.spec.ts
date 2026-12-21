@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { useFakeGoogle } from './support/fake-google';
 
 // Customer login smoke tests (KAN-168) on the production build with AUTH_MODE=mock
 // (src/lib/auth/adapters/mock.ts): OTP 123456 works, 000000 is expired.
@@ -163,6 +164,8 @@ test('expired reset link shows the expired state', async ({ page }) => {
 test('header login dialog on desktop keeps the customer on the page; menu logout', async ({
   page
 }) => {
+  // Google returns a token our backend rejects: error state, the customer goes on with OTP.
+  await useFakeGoogle(page, 'not-a-real-google-token');
   await page.goto('/');
   await page.getByRole('button', { name: 'Login' }).click();
   const dialog = page.getByRole('dialog');
@@ -192,4 +195,33 @@ test('header login dialog on desktop keeps the customer on the page; menu logout
   await page.getByRole('menuitem', { name: 'Log out' }).click();
   await expect(page.getByText('You are logged out. Your cart is saved.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
+});
+
+test('Google: client id comes from the server at runtime', async ({ request }) => {
+  const res = await request.get('/api/auth/google/config');
+  expect(res.ok()).toBe(true);
+  expect(await res.json()).toEqual({ clientId: 'e2e-google-client' });
+});
+
+test('Google, existing account: signed straight in (KAN-174)', async ({ page }) => {
+  await useFakeGoogle(page, 'mock-google-existing');
+  await page.goto('/login?next=%2Faccount');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole('heading', { name: 'Neha Gupta' })).toBeVisible();
+});
+
+test('Google, new account: verify a mobile by OTP, Google is linked to it (KAN-174)', async ({
+  page
+}) => {
+  await useFakeGoogle(page); // mock-google-new: Asha Verma, new.google@example.com
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(
+    page.getByText('Add your mobile number to finish signing in with Google.')
+  ).toBeVisible();
+
+  await requestOtp(page, randomMobile());
+  await page.getByLabel('One-time code').fill('123456');
+  await expect(page).toHaveURL(/\/complete-profile/);
 });

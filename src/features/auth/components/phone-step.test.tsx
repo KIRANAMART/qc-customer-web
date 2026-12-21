@@ -9,7 +9,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('PhoneStep', () => {
   it('Continue stays disabled until 10 digits; formats 5 + 5', () => {
-    renderWithQuery(<PhoneStep onSent={noop} onGoogle={noop} onUseEmail={noop} />);
+    renderWithQuery(
+      <PhoneStep onSent={noop} onGoogle={noop} onGoogleError={noop} onUseEmail={noop} />
+    );
     const input = screen.getByLabelText('Mobile number');
     const button = screen.getByRole('button', { name: 'Continue' });
     fireEvent.change(input, { target: { value: '98765' } });
@@ -20,7 +22,9 @@ describe('PhoneStep', () => {
   });
 
   it('shows the rule for a number that is not a mobile', () => {
-    renderWithQuery(<PhoneStep onSent={noop} onGoogle={noop} onUseEmail={noop} />);
+    renderWithQuery(
+      <PhoneStep onSent={noop} onGoogle={noop} onGoogleError={noop} onUseEmail={noop} />
+    );
     const input = screen.getByLabelText('Mobile number');
     fireEvent.change(input, { target: { value: '1234567890' } });
     fireEvent.blur(input);
@@ -29,14 +33,22 @@ describe('PhoneStep', () => {
 
   it('sends the OTP and hands the normalised number on', async () => {
     const sent = { phone: '+919876543210', expiresAt: 'x', resendAvailableAt: 'y', resendsLeft: 3 };
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, sent));
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url === '/api/auth/google/config'
+          ? jsonResponse(200, { clientId: null })
+          : jsonResponse(200, sent)
+      )
+    );
     vi.stubGlobal('fetch', fetchMock);
     const onSent = vi.fn();
-    renderWithQuery(<PhoneStep onSent={onSent} onGoogle={noop} onUseEmail={noop} />);
+    renderWithQuery(
+      <PhoneStep onSent={onSent} onGoogle={noop} onGoogleError={noop} onUseEmail={noop} />
+    );
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(onSent).toHaveBeenCalledWith('+919876543210', sent));
-    expect(fetchMock.mock.calls[0]![0]).toBe('/api/auth/otp/request');
+    expect(fetchMock.mock.calls.map((c) => c[0])).toContain('/api/auth/otp/request');
   });
 
   it('rate limited: countdown message and Continue blocked', async () => {
@@ -48,7 +60,9 @@ describe('PhoneStep', () => {
           jsonResponse(429, { code: 'OTP_RESEND_LIMIT', message: 'x', retry_after: 892 })
         )
     );
-    renderWithQuery(<PhoneStep onSent={noop} onGoogle={noop} onUseEmail={noop} />);
+    renderWithQuery(
+      <PhoneStep onSent={noop} onGoogle={noop} onGoogleError={noop} onUseEmail={noop} />
+    );
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(
@@ -66,7 +80,9 @@ describe('PhoneStep', () => {
           jsonResponse(502, { code: 'SERVER_ERROR', message: 'x', request_id: 'req_7f3a' })
         )
     );
-    renderWithQuery(<PhoneStep onSent={noop} onGoogle={noop} onUseEmail={noop} />);
+    renderWithQuery(
+      <PhoneStep onSent={noop} onGoogle={noop} onGoogleError={noop} onUseEmail={noop} />
+    );
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(

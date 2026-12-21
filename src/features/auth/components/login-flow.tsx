@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { getGoogleIdToken } from '@/lib/google/id-token';
 import type { GooglePhoneRequired, OtpSent, SessionResponse } from '../api/types';
 import { useGoogleSignIn } from '../api/use-google-sign-in';
 import { CheckEmailStep } from './check-email-step';
@@ -64,10 +63,14 @@ export function LoginFlow({
     router.refresh();
   }
 
-  async function continueWithGoogle() {
+  function googleFailed() {
+    setGoogleError(GOOGLE_ERROR);
+    setStep({ name: 'phone' });
+  }
+
+  async function continueWithGoogle(idToken: string) {
     setGoogleError(null);
     try {
-      const idToken = await getGoogleIdToken();
       const result = await googleSignIn.mutateAsync(idToken);
       if ('status' in result) {
         setGoogle(result);
@@ -76,8 +79,7 @@ export function LoginFlow({
         signedIn(result);
       }
     } catch {
-      setGoogleError(GOOGLE_ERROR);
-      setStep({ name: 'phone' });
+      googleFailed();
     }
   }
 
@@ -89,7 +91,8 @@ export function LoginFlow({
           notice={google ? 'Add your mobile number to finish signing in with Google.' : undefined}
           googleError={googleError}
           googleLoading={googleSignIn.isPending}
-          onGoogle={continueWithGoogle}
+          onGoogle={(idToken) => void continueWithGoogle(idToken)}
+          onGoogleError={googleFailed}
           onUseEmail={() => setStep({ name: 'email' })}
           onSent={(p, sent) => {
             setPhone(p);
