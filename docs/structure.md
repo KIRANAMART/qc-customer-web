@@ -8,7 +8,7 @@ src/
       layout.tsx
       page.tsx               home
       (later) c/[slug]/      category  ·  p/[slug]/  product  ·  cart/  ·  checkout/
-    (later) (account)/       login, orders, addresses
+    (account)/               login, complete profile, account, reset password, verify email (noindex, KAN-168)
     api/health/route.ts      probe for Docker HEALTHCHECK and Kubernetes
     layout.tsx               <html lang="en-IN">, fonts, globals.css, site metadata
     not-found.tsx
@@ -22,7 +22,8 @@ src/
   lib/
     seo/build-metadata.ts    canonical URL, Open Graph, robots for every page
     security/headers.ts      security headers + request id (used by proxy.ts)
-    (later) api/backend.ts   @kiranamart/api-customer client (server side, CUSTOMER_API_URL)
+    api/backend.ts           @kiranamart/api-customer client (server side, CUSTOMER_API_URL)
+    auth/                    customer session: adapters (mock | laravel), cookies, route helper, proxy guard
   proxy.ts                   X-Request-Id + security headers on every response
   styles/globals.css         Tailwind + design system CSS only
 e2e/                         Playwright smoke tests on the production build
