@@ -6,6 +6,10 @@ describe('securityHeaders', () => {
     const headers = securityHeaders('local');
     expect(headers['X-Content-Type-Options']).toBe('nosniff');
     expect(headers['X-Frame-Options']).toBe('DENY');
+    // The location picker needs geolocation on our own pages (KAN-266), nothing else gets it.
+    expect(headers['Permissions-Policy']).toBe(
+      'camera=(), microphone=(), geolocation=(self), payment=()'
+    );
     expect(headers['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
   });
 

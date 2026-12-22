@@ -3,14 +3,15 @@
 /** Pages only for signed-in customers. Login screens and shop pages stay public. */
 export const PROTECTED_PREFIXES = ['/account', '/complete-profile'] as const;
 
-/** Account and login pages: never indexed (also noindex in their metadata). */
+/** Account, login and not-serviceable pages: never indexed (also noindex in their metadata). */
 export const NOINDEX_PREFIXES = [
   '/account',
   '/complete-profile',
   '/login',
   '/reset-password',
   '/verify-email',
-  '/logged-out'
+  '/logged-out',
+  '/not-serviceable'
 ] as const;
 
 const matches = (pathname: string, prefixes: readonly string[]) =>

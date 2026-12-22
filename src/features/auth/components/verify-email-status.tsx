@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isAuthApiError } from '../api/auth-api-error';
 import { useVerifyEmail } from '../api/use-verify-email';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { StepHeading } from './step-heading';
 
 /** Opened from the confirm email (link valid 24 h): confirms once, then offers email login. */

@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Card, CardContent } from '@kiranamart/ui-web';
+import Link from 'next/link';
 import { formatMobileDisplay } from '@/lib/phone/indian-mobile';
 import type { CustomerUser } from '../api/types';
 import { ACCOUNT_LINKS } from './account-links';
@@ -23,9 +24,21 @@ export function AccountPanel({ user }: { user: CustomerUser }) {
         <CardContent className='p-0'>
           <ul className='divide-y'>
             {ACCOUNT_LINKS.map((link) => (
-              <li key={link.href} className='flex items-center justify-between px-4 py-3 text-sm'>
-                <span className={link.ready ? '' : 'text-muted-foreground'}>{link.label}</span>
-                {!link.ready && <span className='text-muted-foreground text-xs'>Soon</span>}
+              <li key={link.href}>
+                {link.ready ? (
+                  <Link
+                    href={link.href}
+                    className='hover:bg-muted flex items-center justify-between px-4 py-3 text-sm'
+                  >
+                    {link.label}
+                    <span aria-hidden='true'>›</span>
+                  </Link>
+                ) : (
+                  <span className='text-muted-foreground flex items-center justify-between px-4 py-3 text-sm'>
+                    {link.label}
+                    <span className='text-xs'>Soon</span>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

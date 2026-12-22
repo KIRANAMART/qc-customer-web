@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { returningVisitor } from './e2e/support/returning-visitor';
 
 // Smoke tests against a production build. Run: pnpm test:e2e
 const PORT = 3200;
@@ -12,7 +13,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
-    trace: 'retain-on-failure'
+    trace: 'retain-on-failure',
+    // The location picker opens by itself on a first visit (KAN-266); only its own test wants that.
+    storageState: returningVisitor('127.0.0.1')
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
@@ -29,7 +32,9 @@ export default defineConfig({
       SITE_INDEXING: 'false',
       APP_ENV: 'test',
       // Google sign-in on, with Google's script replaced by e2e/support/fake-google.ts (KAN-174)
-      GOOGLE_CLIENT_ID: 'e2e-google-client'
+      GOOGLE_CLIENT_ID: 'e2e-google-client',
+      // Drawn test map for the location picker (KAN-266)
+      MAP_PROVIDER: 'fake'
     }
   }
 });

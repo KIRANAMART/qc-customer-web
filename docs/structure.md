@@ -8,7 +8,8 @@ src/
       layout.tsx
       page.tsx               home
       (later) c/[slug]/      category  ·  p/[slug]/  product  ·  cart/  ·  checkout/
-    (account)/               login, complete profile, account, reset password, verify email (noindex, KAN-168)
+      not-serviceable/       "we don't deliver here yet" + Notify me (noindex, KAN-266)
+    (account)/               account/addresses (KAN-266), login, complete profile, account, reset password, verify email (noindex, KAN-168)
     api/health/route.ts      probe for Docker HEALTHCHECK and Kubernetes
     layout.tsx               <html lang="en-IN">, fonts, globals.css, site metadata
     not-found.tsx
@@ -24,6 +25,8 @@ src/
     security/headers.ts      security headers + request id (used by proxy.ts)
     api/backend.ts           @kiranamart/api-customer client (server side, CUSTOMER_API_URL)
     auth/                    customer session: adapters (mock | laravel), cookies, route helper, proxy guard
+    location/                chosen delivery location: cookies, delivery check (mock | laravel), texts
+    places/  addresses/  service-requests/   place search, address book, Notify me: one adapter folder each
   proxy.ts                   X-Request-Id + security headers on every response
   styles/globals.css         Tailwind + design system CSS only
 e2e/                         Playwright smoke tests on the production build
@@ -34,6 +37,14 @@ e2e/                         Playwright smoke tests on the production build
 - **Create and edit share one form component** (e.g. `address-form.tsx`), fed by `use-create-address.ts` or `use-update-address.ts`. Validation lives once in `schemas/`.
 - **Depend on the contract, not on fetch:** data comes from the typed `@kiranamart/api-customer` client, so a backend change shows up as a type error, not a runtime bug.
 - **Small shared pieces stay shared** (`config/`, `lib/`): no copy per module.
+
+## Delivery location (KAN-266)
+- `LocationShell` (in each layout) reads the chosen location on the server from the httpOnly cookie `qc_cust_loc` and gives it to the page. Server code: `getChosenLocation()` from `lib/location/current-location.ts`; the store is `location?.delivery.store?.id`. Client code: `useLocation()` gives `location` and `openPicker()`.
+- The delivery answer in the cookie is only for showing pages (checked again after 10 minutes or when the store should open). **Cart and checkout must ask the backend again.**
+- `/` sends a place we do not serve to `/not-serviceable`, unless the person chose "Look around the shop anyway" (session cookie).
+- Address fields live in one form (`features/addresses/components/address-form.tsx`); `AddressEditor` adds the map step and is shared by the account page, the picker and later checkout.
+- Maps sit behind `features/maps/types.ts` and place search behind `lib/places/types.ts`. Until KAN-270 there is a drawn test map (`MAP_PROVIDER=fake`) and a fixed test list of areas; neither works with `APP_ENV=production`.
+- `lib/api/json-route.ts` (route handlers), `call-backend.ts` (typed client + errors) and `client-fetch.ts` (browser, refreshes an expired session once) are shared by all new modules.
 
 ## SEO rules
 - Every page exports `generateMetadata` (or `metadata`) built with `buildMetadata(getSiteConfig(), { title, description, path })`.

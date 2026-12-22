@@ -10,7 +10,7 @@ import { useVerifyOtp } from '../api/use-verify-otp';
 import { formatClock, formatSeconds, useCountdown } from '../hooks/use-countdown';
 import { BackLink } from './back-link';
 import { attemptsLeft, genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { OtpInput } from './otp-input';
 import { StepHeading } from './step-heading';
 

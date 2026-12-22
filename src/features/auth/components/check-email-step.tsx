@@ -6,7 +6,7 @@ import { useForgotPassword } from '../api/use-forgot-password';
 import { useResendVerification } from '../api/use-resend-verification';
 import { formatSeconds, useCountdown } from '../hooks/use-countdown';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { StepHeading } from './step-heading';
 
 const RESEND_AFTER_MS = 60_000;

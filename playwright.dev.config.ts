@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { DEV_BASE_URL } from './e2e-dev/dev-env';
+import { returningVisitor } from './e2e/support/returning-visitor';
 
 // KAN-174 (IAM-I5): end-to-end customer login against the REAL dev stack
 // (customer web AUTH_MODE=laravel -> Kong -> qc-backend). Not part of CI: it reads OTP codes and
@@ -15,6 +16,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report-dev' }]],
   use: {
     baseURL: DEV_BASE_URL,
+    storageState: returningVisitor(new URL(DEV_BASE_URL).hostname),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure'
   },

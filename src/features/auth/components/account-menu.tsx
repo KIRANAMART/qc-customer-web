@@ -61,7 +61,13 @@ export function AccountMenu({ user }: { user: CustomerUser }) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               {ACCOUNT_LINKS.map((link) => (
-                <DropdownMenuItem key={link.href} disabled={!link.ready}>
+                <DropdownMenuItem
+                  key={link.href}
+                  disabled={!link.ready}
+                  render={
+                    link.ready ? <Link href={link.href} aria-label={link.label} /> : undefined
+                  }
+                >
                   {link.label}
                   {!link.ready && (
                     <span className='text-muted-foreground ml-auto text-xs'>Soon</span>

@@ -7,7 +7,7 @@ import { isAuthApiError } from '../api/auth-api-error';
 import { useUpdateProfile } from '../api/use-update-profile';
 import { profileSchema, type ProfileFormValues } from '../schemas/profile';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { StepHeading } from './step-heading';
 
 const EMAIL_TAKEN = 'This email is already used by another account. Use another or leave it empty.';

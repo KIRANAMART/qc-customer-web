@@ -34,6 +34,7 @@ describe('authRedirectFor', () => {
     expect(isProtectedPath('/accounts')).toBe(false);
     expect(isProtectedPath('/account/orders')).toBe(true);
     expect(isNoindexPath('/login')).toBe(true);
+    expect(isNoindexPath('/not-serviceable')).toBe(true);
     expect(isNoindexPath('/')).toBe(false);
   });
 });

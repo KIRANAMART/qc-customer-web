@@ -3,6 +3,8 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { NextRequest, NextResponse } from 'next/server';
+import { cache } from 'react';
+import { signInRequired } from '@/lib/api/errors';
 import { getAuthAdapter } from './adapters';
 import { ACCESS_COOKIE, REFRESH_COOKIE, REFRESH_COOKIE_PATH, SESSION_FLAG_COOKIE } from './config';
 import type { AuthTokens, CustomerUser } from './types';
@@ -36,8 +38,8 @@ export function clearSessionCookies(res: NextResponse): void {
   res.cookies.set(SESSION_FLAG_COOKIE, '', { ...baseCookie, path: '/', maxAge: 0 });
 }
 
-/** The signed-in customer for server components and route handlers, or null (guest). */
-export async function getCurrentCustomer(): Promise<CustomerUser | null> {
+/** The signed-in customer for server components, or null (guest). Asked once per page request. */
+export const getCurrentCustomer = cache(async (): Promise<CustomerUser | null> => {
   const token = (await cookies()).get(ACCESS_COOKIE)?.value;
   if (!token) return null;
   try {
@@ -46,6 +48,21 @@ export async function getCurrentCustomer(): Promise<CustomerUser | null> {
     // Backend down: shop pages still render for a guest.
     return null;
   }
+});
+
+/** Route handlers outside login (KAN-266): the access token, or a 401. */
+export async function requireAccessToken(): Promise<string> {
+  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  if (!token) throw signInRequired();
+  return token;
+}
+
+/** Route handlers that also need to know who it is. */
+export async function requireSession(): Promise<{ accessToken: string; customer: CustomerUser }> {
+  const accessToken = await requireAccessToken();
+  const customer = await getAuthAdapter().me(accessToken);
+  if (!customer) throw signInRequired();
+  return { accessToken, customer };
 }
 
 /** Account pages: the customer, or a redirect to /login?next=<this page>. */

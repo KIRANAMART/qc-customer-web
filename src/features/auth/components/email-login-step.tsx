@@ -10,7 +10,7 @@ import { formatSeconds } from '../hooks/use-countdown';
 import { emailLoginSchema, type EmailLoginInput } from '../schemas/email-login';
 import { BackLink } from './back-link';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { PasswordField } from './password-field';
 import { StepHeading } from './step-heading';
 

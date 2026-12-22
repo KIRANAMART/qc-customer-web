@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PhoneStep } from './phone-step';
-import { jsonResponse, renderWithQuery } from './test-utils';
+import { jsonResponse, renderWithQuery } from '@/test/render-with-query';
 
 const noop = () => {};
 

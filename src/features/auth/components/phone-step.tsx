@@ -9,7 +9,7 @@ import { useRequestOtp } from '../api/use-request-otp';
 import { formatSeconds, useCountdown } from '../hooks/use-countdown';
 import { PHONE_MESSAGE } from '../schemas/phone';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { GoogleButton } from './google-button';
 import { OrDivider } from './or-divider';
 import { StepHeading } from './step-heading';

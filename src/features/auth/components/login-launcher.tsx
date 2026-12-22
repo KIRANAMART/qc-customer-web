@@ -11,7 +11,7 @@ import {
 } from '@kiranamart/ui-web';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { useMediaQuery } from '../hooks/use-media-query';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { LoginFlow } from './login-flow';
 
 /**

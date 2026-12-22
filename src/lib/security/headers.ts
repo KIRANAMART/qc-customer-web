@@ -7,7 +7,8 @@ export function securityHeaders(appEnv = process.env.APP_ENV): Record<string, st
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    // geolocation: "Use my current location" in the location picker (KAN-266), only for our own pages.
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=()',
     // allow-popups: Google sign-in (KAN-174) opens Google's account picker in a popup.
     'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
   };

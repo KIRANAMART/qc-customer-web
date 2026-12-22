@@ -8,7 +8,7 @@ import { formatSeconds } from '../hooks/use-countdown';
 import { emailOnlySchema, type EmailOnlyInput } from '../schemas/email';
 import { BackLink } from './back-link';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { StepHeading } from './step-heading';
 
 /** W5.3 Forgot password: always "if an account exists, we sent a link" (no account hints). */

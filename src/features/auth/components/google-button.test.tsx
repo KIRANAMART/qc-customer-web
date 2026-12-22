@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GoogleButton } from './google-button';
-import { jsonResponse, renderWithQuery } from './test-utils';
+import { jsonResponse, renderWithQuery } from '@/test/render-with-query';
 
 const CLIENT_ID = '1234567890-abc.apps.googleusercontent.com';
 

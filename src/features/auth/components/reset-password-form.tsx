@@ -8,7 +8,7 @@ import { useResetPassword } from '../api/use-reset-password';
 import { PASSWORD_HINT } from '../schemas/password';
 import { resetPasswordFormSchema, type ResetPasswordFormValues } from '../schemas/reset-password';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { PasswordField } from './password-field';
 import { StepHeading } from './step-heading';
 

@@ -8,7 +8,7 @@ import { PASSWORD_HINT } from '../schemas/password';
 import { registerSchema, type RegisterInput } from '../schemas/register';
 import { BackLink } from './back-link';
 import { genericError } from './error-text';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/form-alert';
 import { PasswordField } from './password-field';
 import { StepHeading } from './step-heading';
 import { TermsNote } from './terms-note';
