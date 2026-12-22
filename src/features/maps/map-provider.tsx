@@ -2,14 +2,26 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { FakeMovingMap } from './fake-moving-map';
-import type { MapProviderName } from './provider-name';
-import type { MapAdapter } from './types';
+import { GoogleMovingMap } from './google-moving-map';
+import type { MapConfig } from './map-config';
+import type { MapAdapter, MovingMapProps } from './types';
 
-const ADAPTERS: Record<MapProviderName, MapAdapter | null> = {
-  none: null,
-  fake: { MovingMap: FakeMovingMap }
-  // KAN-270: google: { MovingMap: GoogleMovingMap }
-};
+const NO_MAP: MapConfig = { provider: 'none' };
+
+function adapterFor(config: MapConfig): MapAdapter | null {
+  switch (config.provider) {
+    case 'google': {
+      const { browserKey } = config;
+      return {
+        MovingMap: (props: MovingMapProps) => <GoogleMovingMap {...props} browserKey={browserKey} />
+      };
+    }
+    case 'fake':
+      return { MovingMap: FakeMovingMap };
+    case 'none':
+      return null;
+  }
+}
 
 interface MapState {
   /** The map to draw, or null: none in this environment, or it did not load. */
@@ -21,16 +33,19 @@ interface MapState {
 
 const MapContext = createContext<MapState>({ adapter: null, fail: () => {}, retry: null });
 
-/** Layouts pass `provider={mapProviderName()}`; tests can pass their own `adapter`. */
+/** Layouts pass `config={mapConfig()}`; tests can pass their own `adapter`. */
 export function MapProvider({
-  provider = 'none',
-  adapter = ADAPTERS[provider],
+  config = NO_MAP,
+  adapter: ownAdapter,
   children
 }: {
-  provider?: MapProviderName;
+  config?: MapConfig;
   adapter?: MapAdapter | null;
   children: ReactNode;
 }) {
+  // Kept between renders: a new adapter would throw the map away and load (and pay) it again.
+  const [configured] = useState(() => adapterFor(config));
+  const adapter = ownAdapter === undefined ? configured : ownAdapter;
   const [failed, setFailed] = useState(false);
   const state = useMemo<MapState>(
     () => ({

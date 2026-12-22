@@ -8,6 +8,7 @@ import {
   waitForLink,
   waitForOtp
 } from './dev-env';
+import { otpLogin } from './otp-login';
 
 // KAN-174 (IAM-I5): customer login against the REAL dev stack: browser -> https://shop.<domain>
 // (AUTH_MODE=laravel) -> Kong -> qc-backend /customer/v1/auth. OTP codes come from the API log
@@ -24,20 +25,6 @@ const person = {
   password: `Shop${Date.now() % 100000}x`
 };
 const pretty = (m: string) => `+91 ${m.slice(0, 5)} ${m.slice(5)}`;
-
-const lastOtpAt = new Map<string, { at: number; code: string }>();
-
-async function otpLogin(page: Page, mobile: string) {
-  // The backend sends a new code for the same number only after 30 s.
-  const last = lastOtpAt.get(mobile);
-  if (last) await page.waitForTimeout(Math.max(0, last.at + 31_000 - Date.now()));
-  await page.getByLabel('Mobile number').fill(mobile);
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Enter OTP' })).toBeVisible();
-  const code = await waitForOtp(mobile, last?.code ?? null);
-  lastOtpAt.set(mobile, { at: Date.now(), code });
-  await page.getByLabel('One-time code').fill(code);
-}
 
 async function logout(page: Page) {
   await page.goto('/account');

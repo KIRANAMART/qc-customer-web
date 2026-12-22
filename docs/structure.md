@@ -43,7 +43,13 @@ e2e/                         Playwright smoke tests on the production build
 - The delivery answer in the cookie is only for showing pages (checked again after 10 minutes or when the store should open). **Cart and checkout must ask the backend again.**
 - `/` sends a place we do not serve to `/not-serviceable`, unless the person chose "Look around the shop anyway" (session cookie).
 - Address fields live in one form (`features/addresses/components/address-form.tsx`); `AddressEditor` adds the map step and is shared by the account page, the picker and later checkout.
-- Maps sit behind `features/maps/types.ts` and place search behind `lib/places/types.ts`. Until KAN-270 there is a drawn test map (`MAP_PROVIDER=fake`) and a fixed test list of areas; neither works with `APP_ENV=production`.
+- Maps sit behind `features/maps/types.ts` and place search behind `lib/places/types.ts`. `MAP_PROVIDER=google` uses Google Maps and Google Places (KAN-270, below); `fake` is a drawn test map with a fixed test list of areas; neither test version works with `APP_ENV=production`.
+
+### Google (KAN-270)
+- Two keys: `GOOGLE_MAPS_BROWSER_KEY` is public and only draws the map (`mapConfig()` hands it to the page). `GOOGLE_MAPS_SERVER_KEY` is secret and used only in `lib/places/google/`; never send it to the browser or write it to a log. Without the browser key there is no map; without the server key the search uses the test list (nothing in production).
+- The browser talks to our routes: `/api/places/search` while typing, `/api/places/details` for the tapped result, `/api/places/reverse` for a point on the map. Limits per IP are in `lib/security/rate-limit.ts` (per running instance).
+- One search = one `session` token, sent with every search request and with the details request. Google bills the two together; a new search needs a new token. Details ask only for the cheap "Essentials" fields, check the price list before adding one.
+- Google's rules we follow: results show "Google Maps", nothing covers the logo and terms on the map, answers are not stored except the place a customer confirms.
 - `lib/api/json-route.ts` (route handlers), `call-backend.ts` (typed client + errors) and `client-fetch.ts` (browser, refreshes an expired session once) are shared by all new modules.
 
 ## SEO rules

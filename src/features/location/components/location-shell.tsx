@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { CustomerProvider } from '@/features/auth/components/customer-provider';
 import { MapProvider } from '@/features/maps/map-provider';
-import { mapProviderName } from '@/features/maps/provider-name';
+import { mapConfig } from '@/features/maps/map-config';
 import { getCurrentCustomer } from '@/lib/auth/session';
 import { ASKED_COOKIE } from '@/lib/location/asked-cookie';
 import { loadLocation } from '@/lib/location/current-location';
@@ -30,7 +30,7 @@ export async function LocationShell({
 
   return (
     <CustomerProvider customer={customer}>
-      <MapProvider provider={mapProviderName()}>
+      <MapProvider config={mapConfig()}>
         <LocationProvider
           location={visible}
           outdated={outdated}

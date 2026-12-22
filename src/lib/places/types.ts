@@ -1,12 +1,15 @@
 import type { GeoPoint, Place } from '@/lib/location/types';
 
-/** One search result. Safe to import in the browser. */
-export interface FoundPlace {
+/** One line of the search results. Where it is comes from `details`, once it is chosen. */
+export interface PlaceSuggestion {
   id: string;
   /** "Indiranagar" */
   title: string;
   /** "Bengaluru, Karnataka" */
   subtitle: string;
+}
+
+export interface PlaceDetails {
   point: GeoPoint;
   place: Place;
   /** An area opens the map wider than a building. */
@@ -14,18 +17,27 @@ export interface FoundPlace {
 }
 
 export interface PlaceSearchResult {
-  places: FoundPlace[];
-  /** Line the provider's terms ask for ("Powered by Google"). */
+  places: PlaceSuggestion[];
+  /** Line the provider's terms ask for ("Google Maps"). */
   attribution: string | null;
 }
 
+export interface PlaceSearchOptions {
+  /** Places around this point come first. */
+  near: GeoPoint | null;
+  /** The same for all searches up to the chosen place: Google bills them as one session. */
+  session: string;
+}
+
 /**
- * One provider of place names. Google comes with KAN-270 as one new file plus one line in index.ts;
- * keys then stay on the server. Methods throw ApiError PLACES_UNAVAILABLE when the provider fails.
+ * One provider of place names; its keys stay on the server. Methods throw ApiError
+ * PLACES_UNAVAILABLE when the provider fails.
  */
 export interface PlacesProvider {
   /** Up to 5 places in India. */
-  search(query: string): Promise<PlaceSearchResult>;
+  search(query: string, options: PlaceSearchOptions): Promise<PlaceSearchResult>;
+  /** Position and address of a search result; ends the search session. */
+  details(id: string, session: string): Promise<PlaceDetails>;
   /** Address text of a point; null when there is none. */
   reverse(point: GeoPoint): Promise<Place | null>;
 }

@@ -33,8 +33,12 @@ interface GoogleAccountsId {
 }
 
 declare global {
+  /** Google Maps adds its own part (features/maps/google-loader.ts). */
+  interface GoogleGlobal {
+    accounts?: { id?: GoogleAccountsId };
+  }
   interface Window {
-    google?: { accounts?: { id?: GoogleAccountsId } };
+    google?: GoogleGlobal;
   }
 }
 

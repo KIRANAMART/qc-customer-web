@@ -15,8 +15,8 @@ export interface MovingMapProps {
 }
 
 /**
- * One map provider: it draws a map that moves under our fixed pin. Google Maps (KAN-270) is one new
- * file plus one line in map-provider.tsx. Arrow keys must move it, + and - must zoom.
+ * One map provider: it draws a map that moves under our fixed pin. Another provider is one new file
+ * plus one line in map-provider.tsx. Arrow keys must move it, + and - must zoom.
  */
 export interface MapAdapter {
   MovingMap: ComponentType<MovingMapProps>;

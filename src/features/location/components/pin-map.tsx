@@ -88,7 +88,8 @@ export function PinMap({
         size='icon-lg'
         aria-label='Go to my current location'
         loading={position.status === 'asking'}
-        className='absolute right-2 bottom-2 size-11 rounded-full'
+        // Above the line with Google's name and terms, which must stay visible.
+        className='absolute right-2 bottom-7 size-11 rounded-full'
         onClick={position.locate}
       >
         {position.status !== 'asking' && <Icons.locate className='text-primary' />}

@@ -26,10 +26,8 @@ const detect = () => screen.getByRole('button', { name: /Use my current location
 const type = (value: string) =>
   fireEvent.change(screen.getByLabelText('Search area, street or building'), { target: { value } });
 
-const indiranagar = {
-  id: '1',
-  title: 'Indiranagar',
-  subtitle: 'Bengaluru, Karnataka',
+const indiranagar = { id: '1', title: 'Indiranagar', subtitle: 'Bengaluru, Karnataka' };
+const opened = {
   point: { latitude: 12.9719, longitude: 77.6412 },
   place: { area: 'Indiranagar', city: 'Bengaluru', pincode: '560038' },
   kind: 'area'
@@ -60,7 +58,8 @@ describe('PlaceFinder: current location', () => {
       answer = ok;
     });
     stubApi({
-      'POST places/search': jsonResponse(200, { places: [indiranagar], attribution: null })
+      'POST places/search': jsonResponse(200, { places: [indiranagar], attribution: null }),
+      'POST places/details': jsonResponse(200, opened)
     });
     const onFound = vi.fn();
     renderWithQuery(<PlaceFinder onFound={onFound} />);
@@ -69,7 +68,7 @@ describe('PlaceFinder: current location', () => {
     type('indira');
     fireEvent.click(await screen.findByRole('button', { name: /Indiranagar/ }));
     answer({ coords: { latitude: 1, longitude: 2, accuracy: 3 } } as GeolocationPosition);
-    expect(onFound).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onFound).toHaveBeenCalledTimes(1));
   });
 
   it('blocked: says how to go on and lets the person try again', () => {
@@ -102,8 +101,9 @@ describe('PlaceFinder: search', () => {
     const calls = stubApi({
       'POST places/search': jsonResponse(200, {
         places: [indiranagar],
-        attribution: 'Powered by Google'
-      })
+        attribution: 'Google Maps'
+      }),
+      'POST places/details': jsonResponse(200, opened)
     });
     const onFound = vi.fn();
     renderWithQuery(<PlaceFinder onFound={onFound}>saved addresses</PlaceFinder>);
@@ -113,10 +113,40 @@ describe('PlaceFinder: search', () => {
     expect(screen.getByText('Searching…')).toBeInTheDocument();
     expect(screen.queryByText('saved addresses')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: /Indiranagar/ }));
-    expect(screen.getByText('Powered by Google')).toBeInTheDocument();
-    expect(calls).toEqual([{ route: 'POST places/search', body: { query: 'indira' } }]);
-    const { point, place, kind } = indiranagar;
-    expect(onFound).toHaveBeenCalledWith({ point, place, kind, accuracyMetres: null });
+    expect(screen.getByText('Google Maps')).toHaveAttribute('translate', 'no');
+    await waitFor(() => expect(onFound).toHaveBeenCalledWith({ ...opened, accuracyMetres: null }));
+    // One session from the first letter to the chosen place, a new one after it.
+    const [searched, chosen] = calls as { route: string; body: { session: string } }[];
+    expect(searched).toMatchObject({ route: 'POST places/search', body: { query: 'indira' } });
+    expect(chosen).toEqual({
+      route: 'POST places/details',
+      body: { id: '1', session: searched!.body.session }
+    });
+    type('indiranagar');
+    await waitFor(() => expect(calls).toHaveLength(3));
+    expect((calls[2]!.body as { session: string }).session).not.toBe(searched!.body.session);
+  });
+
+  it('a place that does not open says so; typing on forgets the tap', async () => {
+    let answer: (response: Response) => void = () => {};
+    stubApi({
+      'POST places/search': jsonResponse(200, { places: [indiranagar], attribution: null }),
+      'POST places/details': () => new Promise<Response>((resolve) => (answer = resolve))
+    });
+    const onFound = vi.fn();
+    renderWithQuery(<PlaceFinder onFound={onFound} />);
+    type('indira');
+    fireEvent.click(await screen.findByRole('button', { name: /Indiranagar/ }));
+    expect(await screen.findByRole('button', { name: /Opening/ })).toBeDisabled();
+    answer(jsonResponse(503, { code: 'PLACES_UNAVAILABLE', message: 'x' }));
+    expect(await screen.findByText(/Couldn't open this place/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Indiranagar/ }));
+    await screen.findByRole('button', { name: /Opening/ });
+    type('indi');
+    answer(jsonResponse(200, opened));
+    await waitFor(() => expect(screen.queryByText('Opening…')).toBeNull());
+    expect(onFound).not.toHaveBeenCalled();
   });
 
   it('nothing found offers the current location again', async () => {

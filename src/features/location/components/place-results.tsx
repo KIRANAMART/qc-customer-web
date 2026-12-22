@@ -1,6 +1,6 @@
 import { Button, Skeleton } from '@kiranamart/ui-web';
 import { Icons } from '@/components/icons';
-import type { FoundPlace, PlaceSearchResult } from '@/lib/places/types';
+import type { PlaceSearchResult } from '@/lib/places/types';
 import { OptionRow } from './option-row';
 
 /** Search results in all their states: loading, found, nothing, failed. */
@@ -8,12 +8,15 @@ export function PlaceResults({
   result,
   failed,
   onRetry,
+  opening,
   onChoose
 }: {
   result: PlaceSearchResult | undefined;
   failed: boolean;
   onRetry: () => void;
-  onChoose: (place: FoundPlace) => void;
+  /** Id of the tapped place while its position loads. */
+  opening: string | null;
+  onChoose: (id: string) => void;
 }) {
   if (failed) {
     return (
@@ -59,14 +62,18 @@ export function PlaceResults({
             <OptionRow
               icon={<Icons.pin className='text-muted-foreground' />}
               title={place.title}
-              text={place.subtitle}
-              onClick={() => onChoose(place)}
+              text={place.id === opening ? 'Opening…' : place.subtitle}
+              disabled={opening !== null}
+              onClick={() => onChoose(place.id)}
             />
           </li>
         ))}
       </ul>
       {result.attribution && (
-        <p className='text-muted-foreground pt-2 text-xs'>{result.attribution}</p>
+        // Google: at least 12 px, never translated.
+        <p translate='no' className='text-muted-foreground pt-2 text-xs'>
+          {result.attribution}
+        </p>
       )}
     </div>
   );

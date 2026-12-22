@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { metresPerPixel, movePoint, toPixels } from './projection';
+import { AccuracyCircle } from './accuracy-circle';
+import { movePoint, toPixels } from './projection';
 import type { MovingMapProps } from './types';
 
 const ARROWS: Record<string, [x: number, y: number]> = {
@@ -43,10 +44,6 @@ export function FakeMovingMap({ centre, zoom: startZoom, onMove, accuracyMetres 
     e.preventDefault();
   };
 
-  const diameter = accuracyMetres
-    ? (2 * accuracyMetres) / metresPerPixel(centre.latitude, zoom)
-    : 0;
-
   return (
     <button
       type='button'
@@ -80,12 +77,7 @@ export function FakeMovingMap({ centre, zoom: startZoom, onMove, accuracyMetres 
         </defs>
         <rect width='100%' height='100%' fill={`url(#${pattern})`} />
       </svg>
-      {diameter > 0 && (
-        <span
-          className='border-primary bg-primary/15 absolute top-1/2 left-1/2 -translate-1/2 rounded-full border'
-          style={{ width: diameter, height: diameter }}
-        />
-      )}
+      <AccuracyCircle latitude={centre.latitude} zoom={zoom} metres={accuracyMetres} />
       <span className='bg-background text-muted-foreground absolute bottom-2 left-2 rounded px-1.5 py-0.5 text-xs'>
         Test map
       </span>

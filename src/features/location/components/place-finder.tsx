@@ -4,7 +4,7 @@ import { Button } from '@kiranamart/ui-web';
 import { useCallback, useState, type ReactNode } from 'react';
 import { FormAlert } from '@/components/form-alert';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import type { FoundPlace } from '@/lib/places/types';
+import { usePlaceDetails } from '../api/use-place-details';
 import { usePlaceSearch } from '../api/use-place-search';
 import { useCurrentPosition, type DetectedPosition } from '../hooks/use-current-position';
 import type { PinStart } from '../hooks/use-pinned-place';
@@ -14,6 +14,7 @@ import { PlaceResults } from './place-results';
 import { PlaceSearchField } from './place-search-field';
 
 const SEARCH_AFTER_MS = 300;
+const newSession = () => crypto.randomUUID();
 
 /**
  * Current location or search. Both end on the map, so a person always checks the pin.
@@ -31,7 +32,10 @@ export function PlaceFinder({
   const [text, setText] = useState('');
   const query = useDebouncedValue(text.trim(), SEARCH_AFTER_MS);
   const searching = text.trim().length >= MIN_SEARCH_LETTERS;
-  const search = usePlaceSearch(searching ? query : '');
+  // Google bills all searches up to the chosen place as one session, so a session ends there.
+  const [session, setSession] = useState(newSession);
+  const search = usePlaceSearch(searching ? query : '', session);
+  const details = usePlaceDetails();
 
   const detected = useCallback(
     ({ point, accuracyMetres }: DetectedPosition) =>
@@ -41,9 +45,22 @@ export function PlaceFinder({
   const position = useCurrentPosition(detected);
   const failed = ['denied', 'unavailable', 'unsupported'].includes(position.status);
 
-  const chosen = ({ point, place, kind }: FoundPlace) => {
+  const choose = (id: string) => {
     position.cancel();
-    onFound({ point, place, kind, accuracyMetres: null });
+    details.mutate(
+      { id, session },
+      {
+        onSuccess: (found) => {
+          setSession(newSession());
+          onFound({ ...found, accuracyMetres: null });
+        }
+      }
+    );
+  };
+  const changeText = (value: string) => {
+    // Typing on: the answer for an earlier tap must not open the map any more.
+    details.reset();
+    setText(value);
   };
 
   const noResults = searching && search.data?.places.length === 0;
@@ -66,14 +83,18 @@ export function PlaceFinder({
           device, or search for your address.
         </FormAlert>
       )}
-      <PlaceSearchField value={text} onChange={setText} />
+      <PlaceSearchField value={text} onChange={changeText} />
       {searching ? (
         <>
+          {details.isError && (
+            <FormAlert>Couldn&apos;t open this place. Check your internet and try again.</FormAlert>
+          )}
           <PlaceResults
             result={search.data}
             failed={search.isError && !search.isFetching}
             onRetry={() => void search.refetch()}
-            onChoose={chosen}
+            opening={details.isPending ? details.variables.id : null}
+            onChoose={choose}
           />
           {noResults && !failed && detect}
         </>

@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { DEV_BASE_URL } from './e2e-dev/dev-env';
 import { returningVisitor } from './e2e/support/returning-visitor';
 
-// KAN-174 (IAM-I5): end-to-end customer login against the REAL dev stack
+// KAN-174, KAN-270: end-to-end customer login, delivery location and addresses against the REAL dev stack
 // (customer web AUTH_MODE=laravel -> Kong -> qc-backend). Not part of CI: it reads OTP codes and
 // email links from the backend logs with kubectl. Run: pnpm test:e2e:dev   Settings: e2e-dev/README.md
 export default defineConfig({
