@@ -3,7 +3,8 @@ import { SheetHeading } from '@/components/responsive-sheet';
 import { rupees } from '@/lib/shop/money';
 import { MIN_OFFER_PERCENT, sellerKey, sellerName, sizeText } from '@/lib/shop/product';
 import type { Offer, ShopPlace, SizeWithSellers } from '@/lib/shop/types';
-import { broughtBy, offerDelivery } from './offer-text';
+import { broughtBy } from './offer-text';
+import { useDeliveryText } from './use-delivery-text';
 
 /** All sellers of one size, in the order of the backend: can sell now, fastest, cheapest. */
 export function SellersList({
@@ -19,6 +20,7 @@ export function SellersList({
   onChoose: (offer: Offer) => void;
   onAbout: (offer: Offer) => void;
 }) {
+  const deliveryText = useDeliveryText(place);
   return (
     <>
       <SheetHeading>
@@ -44,7 +46,7 @@ export function SellersList({
                   </Button>
                 )}
                 <p className='text-muted-foreground'>
-                  {offerDelivery(offer, place)}, {broughtBy(offer)}
+                  {deliveryText(offer)}, {broughtBy(offer)}
                 </p>
                 <p>
                   <strong>{rupees(offer.price_paise)}</strong>

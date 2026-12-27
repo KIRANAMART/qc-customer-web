@@ -60,6 +60,16 @@ describe('ProductView', () => {
     expect(locationState.openPickerToAdd).toHaveBeenCalled();
   });
 
+  it('promises no delivery time where nobody delivers', async () => {
+    locationState.location = {
+      ...INDIRANAGAR,
+      delivery: { ...INDIRANAGAR.delivery, serviceable: false, reason: 'outside', store: null }
+    };
+    await show('PR-000001');
+    expect(screen.getByText('No delivery to your address yet')).toBeInTheDocument();
+    expect(screen.queryByText('Delivery in 15 minutes')).not.toBeInTheDocument();
+  });
+
   it('sold out: no sellers, and what can be had instead', async () => {
     await show('PR-000022');
     expect(screen.getByText('Out of stock near you.')).toBeInTheDocument();

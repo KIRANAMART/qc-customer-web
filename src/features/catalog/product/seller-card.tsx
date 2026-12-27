@@ -7,9 +7,9 @@ import { ResponsiveSheet } from '@/components/responsive-sheet';
 import { rupees } from '@/lib/shop/money';
 import { sellerKey, sellerName } from '@/lib/shop/product';
 import type { Offer, ShopPlace, SizeWithSellers } from '@/lib/shop/types';
-import { offerDelivery } from './offer-text';
 import { SellerInfo } from './seller-info';
 import { SellersList } from './sellers-list';
+import { useDeliveryText } from './use-delivery-text';
 
 type View = { kind: 'sellers' } | { kind: 'info'; offer: Offer; fromList: boolean };
 
@@ -25,6 +25,7 @@ export function SellerCard({
   place: ShopPlace;
   onChoose: (offer: Offer) => void;
 }) {
+  const deliveryText = useDeliveryText(place);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>({ kind: 'sellers' });
   const others = size.sellers.filter((other) => sellerKey(other) !== sellerKey(offer));
@@ -39,7 +40,7 @@ export function SellerCard({
       <div className='flex flex-col gap-0.5 py-3'>
         <p className='flex items-center gap-2 font-semibold' suppressHydrationWarning>
           <Icons.clock className='text-primary' />
-          {offerDelivery(offer, place)}
+          {deliveryText(offer)}
         </p>
         <p className='text-muted-foreground text-sm'>
           Sold by{' '}

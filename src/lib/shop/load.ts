@@ -3,8 +3,9 @@
 import { cache } from 'react';
 import { isApiError } from '@/lib/api/errors';
 import { getChosenLocation } from '@/lib/location/current-location';
-import { getShop } from './adapters';
+import { getServerShop, getShop } from './adapters';
 import { listQueryString, parseListQuery } from './list-query';
+import { keepMainCategories } from './main-categories';
 import type { CategoryPage, HomeFeed, MenuCategory, ProductPage } from './types';
 
 const point = async () => (await getChosenLocation())?.point ?? null;
@@ -35,11 +36,11 @@ export async function loadHome(): Promise<HomeData> {
   }
 }
 
+const keptCategories = keepMainCategories(getServerShop);
+
 /** For "not found" pages, which must work whatever happens. */
 export async function loadMainCategories(): Promise<MenuCategory[]> {
-  return getShop()
-    .categories()
-    .catch(() => []);
+  return keptCategories().catch(() => []);
 }
 
 export interface LoadedCategory extends CategoryPage {

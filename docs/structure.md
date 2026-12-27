@@ -67,6 +67,13 @@ e2e/                         Playwright smoke tests on the production build
 - Product pictures are plain `<img>` through `ShopImage`: the storage has three ready sizes.
 - "How we sort products" (`how-we-sort.tsx`) must say what `ShopSort` in the backend does. Change both together.
 
+- **Backend calls (KAN-384):** guests have 60 a minute for each IP. A page costs one. Next prepares the "not found" page with every page, so its categories are kept for five minutes (`lib/shop/main-categories.ts`). What is kept for all visitors is asked with `getServerShop()`, so it does not count for the visitor who asked first.
+
+## Session renewal (KAN-384)
+- The access token ends after 15 minutes and a refresh token works once. Requests that come together share one renewal: `lib/auth/refresh-once.ts`. It is kept in memory, so **more than one replica needs a shared store** such as Redis.
+- Only a refused token (401, 403) ends the session. When the backend is down or says "too many calls", the cookie `qc_cust_wait` stops new tries for 30 seconds: the shop shows itself as to a guest, account pages lead to the login page with a note.
+- `requireCustomer()` throws when the backend can't tell who it is, and `(account)/error.tsx` says so.
+
 ## Search (KAN-379)
 - Page `/search?q=` (`features/search/results/`), rendered on the server with `loadSearch` (`lib/search/load.ts`). It always answers 200, also when the search fails: the words and the categories stay. All its links come from `searchPath(words)` or `listUrl(path, query)`, so the words are never lost.
 - One hook, `use-search-field.ts`, holds what is typed, the suggestions and the arrow keys. `SearchBox` (desktop panel) and `SearchScreen` (phone, full screen) only show it. The focus stays in the field; the chosen line is `aria-activedescendant`.

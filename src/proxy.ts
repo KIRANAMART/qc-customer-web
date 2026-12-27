@@ -7,7 +7,7 @@
 //   The page itself checks the token with the backend again (requireCustomer).
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { ACCESS_COOKIE, SESSION_FLAG_COOKIE } from '@/lib/auth/config';
+import { ACCESS_COOKIE, REFRESH_PAUSED_COOKIE, SESSION_FLAG_COOKIE } from '@/lib/auth/config';
 import { authRedirectFor, isNoindexPath } from '@/lib/auth/guard';
 import { requestIdFrom, securityHeaders } from '@/lib/security/headers';
 
@@ -20,7 +20,8 @@ export function proxy(req: NextRequest) {
     search,
     method: req.method,
     hasAccessToken: req.cookies.has(ACCESS_COOKIE),
-    hasSessionFlag: req.cookies.has(SESSION_FLAG_COOKIE)
+    hasSessionFlag: req.cookies.has(SESSION_FLAG_COOKIE),
+    refreshPaused: req.cookies.has(REFRESH_PAUSED_COOKIE)
   });
 
   let res: NextResponse;

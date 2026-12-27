@@ -11,6 +11,13 @@ export const REFRESH_COOKIE_PATH = '/api/auth';
  */
 export const SESSION_FLAG_COOKIE = 'qc_cust_s';
 
+/**
+ * Set for a moment when the backend could not renew the session (down, or too many calls): the shop
+ * shows itself as to a guest instead of asking again on every page (KAN-384).
+ */
+export const REFRESH_PAUSED_COOKIE = 'qc_cust_wait';
+export const REFRESH_PAUSE_SECONDS = 30;
+
 export type AuthMode = 'mock' | 'laravel';
 
 type Env = Record<string, string | undefined>;

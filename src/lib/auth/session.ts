@@ -6,7 +6,14 @@ import type { NextRequest, NextResponse } from 'next/server';
 import { cache } from 'react';
 import { signInRequired } from '@/lib/api/errors';
 import { getAuthAdapter } from './adapters';
-import { ACCESS_COOKIE, REFRESH_COOKIE, REFRESH_COOKIE_PATH, SESSION_FLAG_COOKIE } from './config';
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  REFRESH_COOKIE_PATH,
+  REFRESH_PAUSE_SECONDS,
+  REFRESH_PAUSED_COOKIE,
+  SESSION_FLAG_COOKIE
+} from './config';
 import type { AuthTokens, CustomerUser } from './types';
 
 const baseCookie = {
@@ -38,17 +45,29 @@ export function clearSessionCookies(res: NextResponse): void {
   res.cookies.set(SESSION_FLAG_COOKIE, '', { ...baseCookie, path: '/', maxAge: 0 });
 }
 
-/** The signed-in customer for server components, or null (guest). Asked once per page request. */
-export const getCurrentCustomer = cache(async (): Promise<CustomerUser | null> => {
+/** The session stays, but pages do not ask for new tokens again right away. */
+export function pauseRefresh(res: NextResponse): void {
+  res.cookies.set(REFRESH_PAUSED_COOKIE, '1', {
+    ...baseCookie,
+    path: '/',
+    maxAge: REFRESH_PAUSE_SECONDS
+  });
+}
+
+/** The signed-in customer, or null (guest). Asked once per page request. */
+const findCustomer = cache(async (): Promise<CustomerUser | null> => {
   const token = (await cookies()).get(ACCESS_COOKIE)?.value;
-  if (!token) return null;
+  return token ? getAuthAdapter().me(token) : null;
+});
+
+/** For the shop and the login page: also null when the backend can't tell, so they still render. */
+export async function getCurrentCustomer(): Promise<CustomerUser | null> {
   try {
-    return await getAuthAdapter().me(token);
+    return await findCustomer();
   } catch {
-    // Backend down: shop pages still render for a guest.
     return null;
   }
-});
+}
 
 /** Route handlers outside login (KAN-266): the access token, or a 401. */
 export async function requireAccessToken(): Promise<string> {
@@ -65,9 +84,12 @@ export async function requireSession(): Promise<{ accessToken: string; customer:
   return { accessToken, customer };
 }
 
-/** Account pages: the customer, or a redirect to /login?next=<this page>. */
+/**
+ * Account pages: the customer, or a redirect to /login?next=<this page>. When the backend is down or
+ * refuses for now (too many calls), the customer is still logged in: (account)/error.tsx.
+ */
 export async function requireCustomer(path: string): Promise<CustomerUser> {
-  const customer = await getCurrentCustomer();
+  const customer = await findCustomer();
   if (!customer) redirect(`/login?next=${encodeURIComponent(path)}`);
   return customer;
 }

@@ -7,3 +7,13 @@ import { mockShop } from './mock';
 export function getShop(): ShopAdapter {
   return getAuthMode() === 'mock' ? mockShop : createLaravelShop();
 }
+
+/**
+ * Asks as the server itself, for what is kept for all visitors (sitemap, category tree). With the IP
+ * of the visitor who happened to ask, it would use up the calls that visitor has for a minute.
+ */
+export function getServerShop(): ShopAdapter {
+  return getAuthMode() === 'mock'
+    ? mockShop
+    : createLaravelShop({ forwardedHeaders: async () => ({}) });
+}
