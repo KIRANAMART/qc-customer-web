@@ -1,5 +1,5 @@
 import {
-  listQueryString,
+  listUrl,
   NO_FILTERS,
   toggleChoice,
   type ShopFilters,
@@ -38,6 +38,14 @@ export function ActiveFilters({
           }
         ]
       : []),
+    // The categories of a search have chips of their own; here only one that is not among them.
+    ...filters.category
+      .filter((value) => !menu.category?.some((choice) => choice.value === value))
+      .map((value) => ({
+        key: value,
+        label: 'Category',
+        without: toggleChoice(filters, 'category', value)
+      })),
     ...filters.foodType.map((value) => ({
       key: value,
       label: labelIn(menu.food_type, value, FOOD_TYPES[value] ?? 'Food type'),
@@ -60,8 +68,7 @@ export function ActiveFilters({
     }))
   ];
   if (chips.length === 0) return null;
-  const hrefWith = (next: ShopFilters) =>
-    `${path}${listQueryString({ ...query, page: 1, filters: next })}`;
+  const hrefWith = (next: ShopFilters) => listUrl(path, { ...query, page: 1, filters: next });
 
   return (
     <ul aria-label='Filters that are on' className='flex flex-wrap items-center gap-2'>

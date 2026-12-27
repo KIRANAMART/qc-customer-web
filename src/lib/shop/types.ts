@@ -14,7 +14,10 @@ export type HomeFeed = Schemas['HomeFeedResource'];
 export type ShopProduct = Schemas['ShopProductResource'];
 export type ShopSize = Schemas['ShopSizeResource'];
 export type Offer = Schemas['OfferResource'];
-export type FilterMenu = Schemas['FilterMenuResource'];
+export type FilterMenu = Schemas['FilterMenuResource'] & {
+  /** Only for search results (KAN-379). */
+  category?: Schemas['SearchPageResource']['filters']['category'];
+};
 export type CategoryDetails = Schemas['CategoryPageResource'];
 export type ProductPage = Schemas['ProductPageResource'];
 export type SizeWithSellers = Schemas['ShopSizeWithSellersResource'];

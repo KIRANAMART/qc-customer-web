@@ -2,7 +2,7 @@
 
 import { buttonVariants, cn } from '@kiranamart/ui-web';
 import { FormAlert } from '@/components/form-alert';
-import { listQueryString, type ShopListQuery } from '@/lib/shop/list-query';
+import { listUrl, type ShopListQuery } from '@/lib/shop/list-query';
 import type { ProductListPage } from '@/lib/shop/types';
 import { useListPages } from '../api/use-list-pages';
 import { ProductGrid } from '../components/product-grid';
@@ -16,7 +16,7 @@ export function ProductFeed({
   first,
   loadedAt
 }: {
-  /** Address of the page: "/category/milk". */
+  /** Address of the page: "/category/milk", "/search?q=milk". */
   path: string;
   /** Our route for more: "shop/categories/milk/products". */
   api: string;
@@ -31,13 +31,13 @@ export function ProductFeed({
     ...new Map(data.pages.flatMap((page) => page.products).map((p) => [p.id, p])).values()
   ];
   const last = data.pages.at(-1) ?? first;
-  const next = `${path}${listQueryString({ ...query, page: last.page + 1 })}`;
+  const next = listUrl(path, { ...query, page: last.page + 1 });
 
   return (
     <>
       {first.page > 1 && (
         <ShopLink
-          href={`${path}${listQueryString({ ...query, page: 1 })}`}
+          href={listUrl(path, { ...query, page: 1 })}
           to={{ kind: 'list' }}
           className={cn(buttonVariants({ variant: 'outline' }), 'h-11 self-center px-6')}
         >

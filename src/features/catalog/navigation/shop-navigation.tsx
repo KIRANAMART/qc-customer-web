@@ -18,11 +18,14 @@ import type { ShopImage } from '@/lib/shop/types';
 export type Destination =
   | { kind: 'product'; preview?: { name: string; image: ShopImage | null } }
   | { kind: 'category'; slug: string }
+  /** Results of other words (KAN-379). */
+  | { kind: 'search'; words: string }
   /** The same list with another filter or order. */
   | { kind: 'list' };
 
 interface ShopNavigationState {
-  go: (href: string, destination: Destination) => void;
+  /** `replace`: the page takes the place of the open one in the history of the browser. */
+  go: (href: string, destination: Destination, options?: { replace?: boolean }) => void;
   /** Set when a page takes longer than 300 ms. */
   pending: Destination | null;
   /** True after a move inside the shop: "Back" can use the history of the browser. */
@@ -49,10 +52,12 @@ export function ShopNavigation({ children }: { children: ReactNode }) {
   const slow = useDelayedFlag(moving);
 
   const go = useCallback(
-    (href: string, next: Destination) => {
+    (href: string, next: Destination, { replace = false }: { replace?: boolean } = {}) => {
       moves.current += 1;
       setDestination(next);
-      startTransition(() => router.push(href, { scroll: next.kind !== 'list' }));
+      startTransition(() =>
+        router[replace ? 'replace' : 'push'](href, { scroll: next.kind !== 'list' })
+      );
     },
     [router]
   );

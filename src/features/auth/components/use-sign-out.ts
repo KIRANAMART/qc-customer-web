@@ -2,6 +2,7 @@
 
 import { toast } from '@kiranamart/ui-web';
 import { useRouter } from 'next/navigation';
+import { clearRecentSearches } from '@/lib/search/recent-searches';
 import { useLogout } from '../api/use-logout';
 
 /**
@@ -18,6 +19,8 @@ export function useSignOut(mode: 'stay' | 'page') {
     } catch {
       // Cookies may still be there: the page reload below shows the real state.
     }
+    // The next person on this device does not see what was searched (KAN-379).
+    clearRecentSearches();
     if (mode === 'stay') {
       toast.success('You are logged out. Your cart is saved.');
       router.refresh();

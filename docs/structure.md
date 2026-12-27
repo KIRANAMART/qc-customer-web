@@ -8,6 +8,7 @@ src/
       layout.tsx
       page.tsx               home (KAN-378)
       category/[slug]/       category page, all three levels
+      search/                results for ?q= (noindex, KAN-379)
       product/[handle]/      product page, e.g. toned-milk-pr-000482
       (later) cart/  ·  checkout/
       not-serviceable/       "we don't deliver here yet" + Notify me (noindex, KAN-266)
@@ -29,6 +30,7 @@ src/
     auth/                    customer session: adapters (mock | laravel), cookies, route helper, proxy guard
     location/                chosen delivery location: cookies, delivery check (mock | laravel), texts
     shop/                    home, category and product data: adapters (mock | laravel), list query, texts, sitemap
+    search/                  search data: adapters (mock | laravel), words, recent searches of this device
     places/  addresses/  service-requests/   place search, address book, Notify me: one adapter folder each
   proxy.ts                   X-Request-Id + security headers on every response
   styles/globals.css         Tailwind + design system CSS only
@@ -57,7 +59,7 @@ e2e/                         Playwright smoke tests on the production build
 
 ## Shop pages (KAN-378)
 - Data: pages call `loadHome`, `loadCategory`, `loadProduct` (`lib/shop/load.ts`), the browser our routes `/api/shop/*`. Both use `getShop()`: `AUTH_MODE=mock` has a small shop, `laravel` asks the backend. The place goes to the backend in the header `X-Delivery-Location`, never in an address.
-- Components are in `features/catalog`: `components/` (card, rail, grid, notices), `list/` (filter, sort, "Show more"), `category/`, `product/`, `home/`. The list parts take `path` and `api` as text, so search (KAN-379) can use them with its own.
+- Components are in `features/catalog`: `components/` (card, rail, grid, notices), `list/` (filter, sort, "Show more"), `category/`, `product/`, `home/`. The list parts take `path` and `api` as text, so search (KAN-379) uses them with its own.
 - Filters, order, page, size and seller live in the address (`lib/shop/list-query.ts`). Unknown values are left out, never an error.
 - **No `loading.tsx` in `(shop)`**: it would start every answer with status 200, and search engines need the real 404 and 308. Use `ShopLink` for links to categories and products: `ShopNavigation` and `ShopOutlet` show the skeleton after 300 ms.
 - On the phone a page with `<PageBar>` hides the header and footer of the site.
@@ -65,10 +67,19 @@ e2e/                         Playwright smoke tests on the production build
 - Product pictures are plain `<img>` through `ShopImage`: the storage has three ready sizes.
 - "How we sort products" (`how-we-sort.tsx`) must say what `ShopSort` in the backend does. Change both together.
 
+## Search (KAN-379)
+- Page `/search?q=` (`features/search/results/`), rendered on the server with `loadSearch` (`lib/search/load.ts`). It always answers 200, also when the search fails: the words and the categories stay. All its links come from `searchPath(words)` or `listUrl(path, query)`, so the words are never lost.
+- One hook, `use-search-field.ts`, holds what is typed, the suggestions and the arrow keys. `SearchBox` (desktop panel) and `SearchScreen` (phone, full screen) only show it. The focus stays in the field; the chosen line is `aria-activedescendant`.
+- Suggestions are asked 300 ms after the last key, from 2 letters. The browser asks our routes `/api/shop/search*`, never the backend.
+- The filter `category` exists only here. Category pages drop it with `withoutCategory`, because they are one category already.
+- Recent searches (`lib/search/recent-searches.ts`) stay in localStorage of this device: 10 searches, 90 days, only when something was found. Logging out deletes them. They are never sent to us.
+- "How we sort results" (`how-we-sort-results.tsx`) must say what `SearchSort` in the backend does. Change both together.
+
 ## SEO rules
 - Every page exports `generateMetadata` (or `metadata`) built with `buildMetadata(getSiteConfig(), { title, description, path })`.
 - Public catalog pages are server-rendered. They add their URLs to `sitemap.ts`. `SitemapReader` reads the products category by category in the background and keeps them for an hour.
 - Filtered or sorted lists and empty categories send `noindex, follow`. The canonical address never has filters, size or seller.
+- `/search` always sends `noindex`: its words are endless, the category pages are for search engines.
 - Structured data goes through `<JsonLd>` (it escapes `<`); its content is in `lib/seo/shop-data.ts`.
 - `SITE_INDEXING=true` only in production. Everywhere else, robots.txt says `Disallow: /` and pages send `noindex, nofollow`.
 

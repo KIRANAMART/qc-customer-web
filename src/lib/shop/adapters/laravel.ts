@@ -1,28 +1,8 @@
 // The shop pages from qc-backend (KAN-372), rules in its docs/shop.md.
 import type { components } from '@kiranamart/api-customer';
 import { backendClient, callBackend, type BackendOptions } from '@/lib/api/call-backend';
-import type { GeoPoint } from '@/lib/location/types';
-import type { ShopListQuery } from '../list-query';
 import type { CategoryNode, ShopAdapter } from '../types';
-
-/** The exact place goes in a header, never in an address or a log. */
-const at = (point: GeoPoint | null) =>
-  point ? { 'X-Delivery-Location': `${point.latitude},${point.longitude}` } : {};
-
-/** Laravel takes 1 as yes, but not the word "true" that the typed client would write. */
-const yes = (on: boolean) => (on ? (1 as unknown as boolean) : undefined);
-const some = (values: string[]) => (values.length > 0 ? values : undefined);
-
-const listParams = ({ sort, page, filters }: ShopListQuery) => ({
-  sort,
-  page,
-  offer: yes(filters.offer),
-  our_store: yes(filters.ourStore),
-  'food_type[]': some(filters.foodType),
-  'brand[]': some(filters.brand),
-  'price[]': some(filters.price),
-  'country[]': some(filters.country)
-});
+import { at, filterParams } from './backend-params';
 
 function toNode({
   id,
@@ -58,7 +38,12 @@ export function createLaravelShop(options: BackendOptions = {}): ShopAdapter {
         client().GET('/catalog/categories/{categorySlug}/products', {
           params: {
             path: { categorySlug },
-            query: { ...listParams(query), per_page: perPage },
+            query: {
+              ...filterParams(query.filters),
+              sort: query.sort,
+              page: query.page,
+              per_page: perPage
+            },
             header: at(point)
           }
         })

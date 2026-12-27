@@ -5,7 +5,7 @@ import { readRoute } from '@/lib/api/json-route';
 import { ApiError } from '@/lib/api/errors';
 import { getChosenLocation } from '@/lib/location/current-location';
 import { getShop } from '@/lib/shop/adapters';
-import { parseListQuery } from '@/lib/shop/list-query';
+import { parseListQuery, withoutCategory } from '@/lib/shop/list-query';
 import { isSlug } from '@/lib/shop/paths';
 import type { ProductListPage } from '@/lib/shop/types';
 
@@ -16,7 +16,7 @@ export const GET = readRoute(
   ): Promise<ProductListPage> => {
     const { slug } = await params;
     if (!isSlug(slug)) throw new ApiError('NOT_FOUND');
-    const query = parseListQuery(req.nextUrl.searchParams);
+    const query = withoutCategory(parseListQuery(req.nextUrl.searchParams));
     const countOnly = req.nextUrl.searchParams.get('count') === '1';
     const point = (await getChosenLocation())?.point ?? null;
     const answer = await getShop().category(slug, query, point, countOnly ? 1 : undefined);

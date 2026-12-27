@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { SiteConfig } from '@/config/site';
 import { isNarrowed, listQueryString, NO_FILTERS, type ShopListQuery } from '@/lib/shop/list-query';
+import { searchPath } from '@/lib/search/words';
 import { rupees } from '@/lib/shop/money';
 import { categoryPath, productPath } from '@/lib/shop/paths';
 import { shownSize, sizeText } from '@/lib/shop/product';
@@ -25,6 +26,15 @@ export function categoryMetadata(
     description: `Buy ${category.name.toLowerCase()} online from a ${site.name} store near you. See prices, pack sizes and offers, delivered to your door in minutes.`,
     path: `${categoryPath(category.slug)}${plain}`,
     noindex: narrowed || category.products === 0
+  });
+}
+
+/** Results are for people: search engines should list the category and product pages. */
+export function searchMetadata(site: SiteConfig, words: string): Metadata {
+  return buildMetadata(site, {
+    title: words ? `Results for ${words}` : 'Search',
+    path: searchPath(words),
+    noindex: true
   });
 }
 

@@ -37,11 +37,11 @@ export const mockBrandId = (name: string) => id('b', BRANDS.indexOf(name));
 
 // ---------- categories
 
-const flat = (nodes: readonly MockCategory[]): MockCategory[] =>
+export const flat = (nodes: readonly MockCategory[]): MockCategory[] =>
   nodes.flatMap((node) => [node, ...flat(node.children ?? [])]);
 const ALL_CATEGORIES = flat(CATEGORIES);
 
-function pathTo(slug: string, nodes = CATEGORIES): MockCategory[] {
+export function pathTo(slug: string, nodes = CATEGORIES): MockCategory[] {
   for (const node of nodes) {
     if (node.slug === slug) return [node];
     const below = pathTo(slug, node.children ?? []);
@@ -50,7 +50,7 @@ function pathTo(slug: string, nodes = CATEGORIES): MockCategory[] {
   return [];
 }
 
-const toMenu = (node: MockCategory): MenuCategory => ({
+export const toMenu = (node: MockCategory): MenuCategory => ({
   id: id('c', ALL_CATEGORIES.indexOf(node)),
   name: node.name,
   slug: node.slug,
@@ -133,7 +133,7 @@ function sizesOf(product: MockProduct, place: ShopPlace): SizeWithSellers[] {
 
 const numberOf = (product: MockProduct) => `PR-${String(product.number).padStart(6, '0')}`;
 
-function toShopProduct(product: MockProduct, place: ShopPlace): ShopProduct {
+export function toShopProduct(product: MockProduct, place: ShopPlace): ShopProduct {
   const sizes = sizesOf(product, place);
   const shown = sizes.find((s) => s.in_stock) ?? sizes[0];
   return {
@@ -153,7 +153,7 @@ function toShopProduct(product: MockProduct, place: ShopPlace): ShopProduct {
   };
 }
 
-interface Item {
+export interface Item {
   source: MockProduct;
   shown: ShopProduct;
   price: number;
@@ -161,7 +161,7 @@ interface Item {
 }
 
 /** What is sold at the place in these categories, best first ("Recommended"). */
-function rangeOf(place: ShopPlace, category: MockCategory | null): Item[] {
+export function rangeOf(place: ShopPlace, category: MockCategory | null): Item[] {
   const here = category ? new Set(flat([category]).map((node) => node.slug)) : null;
   return PRODUCTS.filter((p) => !here || here.has(p.category))
     .map((source) => ({ source, shown: toShopProduct(source, place) }))
@@ -186,6 +186,7 @@ const inStep = (price: number, step: string) => {
 };
 
 const FITS: Record<keyof ShopFilters, (item: Item, filters: ShopFilters) => boolean> = {
+  category: (i, f) => f.category.length === 0 || f.category.includes(i.source.category),
   offer: (i, f) => !f.offer || i.offer.off_percent >= MIN_OFFER_PERCENT,
   ourStore: (i, f) => !f.ourStore || i.offer.from_our_store,
   foodType: (i, f) => f.foodType.length === 0 || f.foodType.includes(i.source.food ?? ''),
@@ -194,7 +195,7 @@ const FITS: Record<keyof ShopFilters, (item: Item, filters: ShopFilters) => bool
   country: (i, f) => f.country.length === 0 || f.country.includes(i.source.country ?? 'in')
 };
 
-const applyFilters = (items: Item[], filters: ShopFilters, without?: keyof ShopFilters) =>
+export const applyFilters = (items: Item[], filters: ShopFilters, without?: keyof ShopFilters) =>
   items.filter((item) =>
     (Object.keys(FITS) as (keyof ShopFilters)[]).every(
       (name) => name === without || FITS[name](item, filters)
@@ -224,7 +225,7 @@ function choices(
 
 const PRICE_STEPS = ['0-4999', '5000-9999', '10000-'];
 
-function menuOf(items: Item[], filters: ShopFilters): FilterMenu {
+export function menuOf(items: Item[], filters: ShopFilters): FilterMenu {
   const on = (name: 'offer' | 'ourStore') =>
     applyFilters(items, { ...filters, [name]: true }).length;
   const ours = items.filter((item) => item.offer.from_our_store).length;
@@ -272,7 +273,7 @@ const ORDERS: Record<ShopSort, ((a: Item, b: Item) => number) | null> = {
   newest: (a, b) => b.source.number - a.source.number
 };
 
-function sorted(items: Item[], sort: ShopSort): Item[] {
+export function sorted(items: Item[], sort: ShopSort): Item[] {
   const order = ORDERS[sort];
   if (!order) return items;
   return items.toSorted(

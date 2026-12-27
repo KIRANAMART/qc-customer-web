@@ -132,6 +132,9 @@ export function FilterForm({
                 )}
               </Group>
             )}
+            {menu.category && menu.category.length > 0 && (
+              <Group title='Category'>{rows('category', menu.category)}</Group>
+            )}
             {menu.food_type.length > 0 && (
               <Group title='Food type'>{rows('foodType', menu.food_type)}</Group>
             )}

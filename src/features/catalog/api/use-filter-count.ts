@@ -1,9 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { apiFetch } from '@/lib/api/client-fetch';
-import { listQueryString, type ShopFilters } from '@/lib/shop/list-query';
+import { listQueryString, listUrl, type ShopFilters } from '@/lib/shop/list-query';
 import type { ProductListPage } from '@/lib/shop/types';
-import { listUrl } from './use-list-pages';
 
 const asQuery = (filters: ShopFilters) => ({ sort: 'recommended', page: 1, filters }) as const;
 

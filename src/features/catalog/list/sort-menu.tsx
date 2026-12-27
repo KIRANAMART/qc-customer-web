@@ -16,13 +16,29 @@ import { Icons } from '@/components/icons';
 import { ResponsiveSheet, SheetHeading } from '@/components/responsive-sheet';
 import { SHOP_SORTS, type ShopSort } from '@/lib/shop/list-query';
 import { HowWeSortSheet } from '../components/how-we-sort';
+import { HowWeSortResultsSheet } from '../components/how-we-sort-results';
 import { TOOL, TOOL_ON } from './tool-look';
 
+const SEARCH_SORTS = SHOP_SORTS.map((entry) =>
+  entry.value === 'recommended' ? { ...entry, label: 'Best match' } : entry
+);
+
 /** Sheet on the phone, menu on the desktop. A chosen order applies at once. */
-export function SortMenu({ sort, onSort }: { sort: ShopSort; onSort: (sort: ShopSort) => void }) {
+export function SortMenu({
+  sort,
+  onSort,
+  search = false
+}: {
+  sort: ShopSort;
+  onSort: (sort: ShopSort) => void;
+  search?: boolean;
+}) {
+  const sorts = search ? SEARCH_SORTS : SHOP_SORTS;
+  const HowWeSort = search ? HowWeSortResultsSheet : HowWeSortSheet;
+  const explain = search ? 'How we sort results' : 'How we sort products';
   const [open, setOpen] = useState(false);
   const [explaining, setExplaining] = useState(false);
-  const label = SHOP_SORTS.find((s) => s.value === sort)?.label;
+  const label = sorts.find((s) => s.value === sort)?.label;
   const look = cn(TOOL, sort !== 'recommended' && TOOL_ON);
   const choose = (next: ShopSort) => {
     setOpen(false);
@@ -46,7 +62,7 @@ export function SortMenu({ sort, onSort }: { sort: ShopSort; onSort: (sort: Shop
         <SheetHeading>Sort by</SheetHeading>
         <fieldset className='divide-y border-t'>
           <legend className='sr-only'>Order</legend>
-          {SHOP_SORTS.map(({ value, label: text }) => (
+          {sorts.map(({ value, label: text }) => (
             <label key={value} className='flex min-h-12 items-center gap-3'>
               <input
                 type='radio'
@@ -68,7 +84,7 @@ export function SortMenu({ sort, onSort }: { sort: ShopSort; onSort: (sort: Shop
             setExplaining(true);
           }}
         >
-          How we sort products
+          {explain}
         </Button>
       </ResponsiveSheet>
 
@@ -83,7 +99,7 @@ export function SortMenu({ sort, onSort }: { sort: ShopSort; onSort: (sort: Shop
         />
         <DropdownMenuContent align='end' className='w-60'>
           <DropdownMenuRadioGroup value={sort} onValueChange={(next: ShopSort) => choose(next)}>
-            {SHOP_SORTS.map(({ value, label: text }) => (
+            {sorts.map(({ value, label: text }) => (
               <DropdownMenuRadioItem key={value} value={value} closeOnClick className='min-h-10'>
                 {text}
               </DropdownMenuRadioItem>
@@ -91,11 +107,11 @@ export function SortMenu({ sort, onSort }: { sort: ShopSort; onSort: (sort: Shop
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem className='min-h-10' onClick={() => setExplaining(true)}>
-            How we sort products
+            {explain}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <HowWeSortSheet open={explaining} onOpenChange={setExplaining} />
+      <HowWeSort open={explaining} onOpenChange={setExplaining} />
     </>
   );
 }

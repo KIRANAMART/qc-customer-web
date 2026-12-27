@@ -1,11 +1,13 @@
 // Sort, filters and page of a product list, as they stand in the address:
 //   /category/milk?offer=1&food=veg&price=0-4999,5000-9999&sort=price-low&page=2
-// Used by the page, the filter sheet and our /api/shop routes; search (KAN-379) uses the same ones.
+//   /search?q=milk&category=toned-milk&offer=1
+// Used by the pages, the filter sheet and our /api/shop routes.
 import type { components } from '@kiranamart/api-customer';
 
 export type ShopSort = components['schemas']['ShopSort'];
 
 export const SHOP_SORTS: readonly { value: ShopSort; label: string }[] = [
+  // Search calls it "Best match", see list/sort-menu.tsx.
   { value: 'recommended', label: 'Recommended' },
   { value: 'price_low', label: 'Price: low to high' },
   { value: 'price_high', label: 'Price: high to low' },
@@ -14,6 +16,8 @@ export const SHOP_SORTS: readonly { value: ShopSort; label: string }[] = [
 ];
 
 export interface ShopFilters {
+  /** Category slugs. Only search has this one (KAN-379), see `withoutCategory`. */
+  category: string[];
   /** 5% off or more. */
   offer: boolean;
   ourStore: boolean;
@@ -32,9 +36,10 @@ export interface ShopListQuery {
   filters: ShopFilters;
 }
 
-export type ChoiceFilter = 'foodType' | 'brand' | 'price' | 'country';
+export type ChoiceFilter = 'category' | 'foodType' | 'brand' | 'price' | 'country';
 
 export const NO_FILTERS: ShopFilters = {
+  category: [],
   offer: false,
   ourStore: false,
   foodType: [],
@@ -45,6 +50,7 @@ export const NO_FILTERS: ShopFilters = {
 
 /** Name in the address, what a value looks like and how many the backend takes. */
 const CHOICES: Record<ChoiceFilter, { param: string; value: RegExp; max: number }> = {
+  category: { param: 'category', value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/, max: 50 },
   foodType: { param: 'food', value: /^[a-z_]{1,40}$/, max: 10 },
   brand: { param: 'brand', value: /^[0-9a-hjkmnp-tv-z]{26}$/, max: 50 },
   price: { param: 'price', value: /^\d{1,9}-(\d{1,9})?$/, max: 10 },
@@ -99,6 +105,18 @@ export function listQueryString({ sort, page, filters }: ShopListQuery): string 
   if (page > 1) parts.push(`page=${page}`);
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
+
+/** `path` with the list query. It may already have a "?": the words of a search. */
+export function listUrl(path: string, query: ShopListQuery): string {
+  const text = listQueryString(query);
+  return path.includes('?') ? `${path}${text.replace('?', '&')}` : `${path}${text}`;
+}
+
+/** A category page is one category already, so ?category= means nothing there. */
+export const withoutCategory = (query: ShopListQuery): ShopListQuery => ({
+  ...query,
+  filters: { ...query.filters, category: [] }
+});
 
 /** How many filters are on; each choice counts. */
 export function countFilters(filters: ShopFilters): number {

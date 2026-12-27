@@ -2,12 +2,7 @@
 
 import { Button, cn } from '@kiranamart/ui-web';
 import { useState } from 'react';
-import {
-  countFilters,
-  listQueryString,
-  type ShopFilters,
-  type ShopListQuery
-} from '@/lib/shop/list-query';
+import { countFilters, listUrl, type ShopFilters, type ShopListQuery } from '@/lib/shop/list-query';
 import type { FilterMenu } from '@/lib/shop/types';
 import { useShopNavigation } from '../navigation/shop-navigation';
 import { FilterSheet } from './filter-sheet';
@@ -20,20 +15,23 @@ export function ListTools({
   api,
   query,
   menu,
-  total
+  total,
+  search = false
 }: {
   path: string;
   api: string;
   query: ShopListQuery;
   menu: FilterMenu;
   total: number;
+  /** Results of a search: the first order is "Best match". */
+  search?: boolean;
 }) {
   const { go } = useShopNavigation();
   const [filtering, setFiltering] = useState(false);
   const active = countFilters(query.filters);
 
   const show = (change: Partial<ShopListQuery>) =>
-    go(`${path}${listQueryString({ ...query, page: 1, ...change })}`, { kind: 'list' });
+    go(listUrl(path, { ...query, page: 1, ...change }), { kind: 'list' });
   const applyFilters = (filters: ShopFilters) => {
     setFiltering(false);
     show({ filters });
@@ -50,7 +48,7 @@ export function ListTools({
       >
         Filter{active > 0 && ` (${active})`}
       </Button>
-      <SortMenu sort={query.sort} onSort={(sort) => show({ sort })} />
+      <SortMenu search={search} sort={query.sort} onSort={(sort) => show({ sort })} />
       <FilterSheet
         api={api}
         open={filtering}

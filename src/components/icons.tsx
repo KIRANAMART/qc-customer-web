@@ -51,6 +51,13 @@ export const Icons = {
       <path d='M12 8v4l3 2' />
     </>
   ),
+  history: icon(
+    <>
+      <path d='M4 12a8 8 0 1 0 2.5-5.8L4 8.5' />
+      <path d='M4 4v4.5h4.5M12 8v4l3 2' />
+    </>
+  ),
+  trending: icon(<path d='M4 17l6-6 4 4 6-7M15 8h5v5' />),
   grid: icon(<path d='M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z' />),
   picture: icon(<path d='M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4' />)
 };

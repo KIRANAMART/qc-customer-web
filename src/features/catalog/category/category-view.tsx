@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   countFilters,
   listQueryString,
+  listUrl,
   NO_FILTERS,
   type ShopListQuery
 } from '@/lib/shop/list-query';
@@ -81,7 +82,7 @@ export function CategoryView({ page, query }: { page: LoadedCategory; query: Sho
                 title='Nothing matches these filters'
                 action={
                   <ShopLink
-                    href={`${path}${listQueryString({ ...query, page: 1, filters: NO_FILTERS })}`}
+                    href={listUrl(path, { ...query, page: 1, filters: NO_FILTERS })}
                     to={{ kind: 'list' }}
                     className={cn(buttonVariants({ variant: 'outline' }), 'h-11 px-4')}
                   >
