@@ -1,4 +1,4 @@
-# Dev end-to-end tests: customer login (KAN-174), delivery location (KAN-270)
+# Dev end-to-end tests: customer login (KAN-174), delivery location (KAN-270), shop pages (KAN-384)
 
 `pnpm test:e2e:dev` runs `e2e-dev/*.spec.ts` with Playwright against the **real dev stack**:
 browser -> https://shop.<domain> (AUTH_MODE=laravel) -> Kong -> qc-backend `/customer/v1/auth`.
@@ -24,6 +24,19 @@ the not-serviceable page; login, save an address, edit it, and the next visit us
 real street with Google and is **skipped while the page still says "Test list"** (no Google server key on dev).
 Each run leaves one test customer with two addresses.
 
+## `shop.spec.ts`
+Needs the E2E staff user (super admin) and the starter categories (`php artisan catalog:seed-categories`). It uses the
+store `Test Shop Minicoy` and two products, `Test Shop Atta` and `Test Shop Rice`, which it makes once with a photo.
+The products are **hidden and the store is closed after every run**. If a run is killed halfway, do both by hand.
+
+Covers: a product page with its photo and label, 404 and 308; pick the location, open the category, open the product;
+only goods of the store that delivers; the sitemap; four pages opened at once after 15 minutes stay logged in.
+
+Two tests are **skipped until prices (KAN-83) and stock (KAN-84) exist**: the way from location to product, and the
+sitemap. Those tickets must give the SKUs `E2E-SHOP-ATTA-1KG` and `E2E-SHOP-ATTA-5KG` a price and stock in
+`Test Shop Minicoy` (in `test-goods.ts`, through the admin API), and nothing for `E2E-SHOP-RICE-1KG`.
+The main store (`STORES_MAIN_STORE` of the backend) must not be the test store.
+
 ## Run (needs the SSH tunnel + KUBECONFIG of qc-infra-terraform docs/k3s.md)
 ```bash
 export E2E_STAFF_IDENTIFIER=e2e@kiranamart.test
@@ -34,12 +47,12 @@ pnpm test:e2e:dev location   # one file; customer-auth needs no staff password
 | Variable | Default | Meaning |
 |---|---|---|
 | `E2E_BASE_URL` | `https://shop.130-210-93-66.sslip.io` | customer web to test |
-| `E2E_STAFF_IDENTIFIER`, `E2E_STAFF_PASSWORD` | none | staff who may create, open and close stores (`location` only) |
-| `E2E_API_URL` | `https://api.130-210-93-66.sslip.io` | backend for the admin API calls (`location` only) |
+| `E2E_STAFF_IDENTIFIER`, `E2E_STAFF_PASSWORD` | none | staff who may create, open and close stores (`location`, `shop`) |
+| `E2E_API_URL` | `https://api.130-210-93-66.sslip.io` | backend for the admin API calls (`location`, `shop`) |
 | `E2E_SMS_LOG_CMD` | `kubectl -n kiranamart-dev logs deploy/qc-backend-api --since=10m --tail=5000` | prints the SMS log |
 | `E2E_MAIL_LOG_CMD` | `kubectl -n kiranamart-dev logs deploy/qc-backend-worker --since=10m --tail=5000` | prints the mail log |
 
-Limits: one run of both files sends 6 OTPs from your IP (backend allows 20 per IP per hour), so at most 3 runs an hour.
+Limits: one run of all files sends 7 OTPs from your IP (backend allows 20 per IP per hour), so at most 2 runs an hour.
 
 Locally against `php artisan serve --port=8001` (`SMS_DRIVER=log`, `LOG_CHANNEL=single`, `QUEUE_CONNECTION=sync`,
 `MAIL_MAILER=log`, `CUSTOMER_*_URL=http://localhost:3000/...`) and the customer web started with

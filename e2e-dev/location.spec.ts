@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { newTestMobile, newTestName } from './dev-env';
 import { otpLogin } from './otp-login';
+import { StaffApi } from './staff-api';
 import { STORE_POINT, TestStore } from './test-store';
 
 test.describe.configure({ mode: 'serial' });
@@ -14,13 +15,15 @@ test.use({
 });
 
 const person = { mobile: newTestMobile(), name: newTestName() };
+let staff: StaffApi;
 let store: TestStore;
 test.beforeAll(async () => {
-  store = await TestStore.open();
+  staff = await StaffApi.signIn();
+  store = await TestStore.open(staff);
 });
 test.afterAll(async () => {
   await store?.close();
-  await store?.dispose();
+  await staff?.dispose();
 });
 
 const header = (page: Page) => page.getByRole('button', { name: /^Change delivery location/ });
