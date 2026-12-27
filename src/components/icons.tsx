@@ -43,5 +43,14 @@ export const Icons = {
   ),
   close: icon(<path d='M6 6l12 12M18 6L6 18' />),
   back: icon(<path d='M15 5l-7 7 7 7' />),
-  down: icon(<path d='M6 9l6 6 6-6' />)
+  down: icon(<path d='M6 9l6 6 6-6' />),
+  next: icon(<path d='M9 5l7 7-7 7' />),
+  clock: icon(
+    <>
+      <circle cx='12' cy='12' r='8' />
+      <path d='M12 8v4l3 2' />
+    </>
+  ),
+  grid: icon(<path d='M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z' />),
+  picture: icon(<path d='M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4' />)
 };

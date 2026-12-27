@@ -6,8 +6,10 @@ src/
   app/                       routes only: thin pages that compose feature components
     (shop)/                  public shopping pages, shared header + footer
       layout.tsx
-      page.tsx               home
-      (later) c/[slug]/      category  ·  p/[slug]/  product  ·  cart/  ·  checkout/
+      page.tsx               home (KAN-378)
+      category/[slug]/       category page, all three levels
+      product/[handle]/      product page, e.g. toned-milk-pr-000482
+      (later) cart/  ·  checkout/
       not-serviceable/       "we don't deliver here yet" + Notify me (noindex, KAN-266)
     (account)/               account/addresses (KAN-266), login, complete profile, account, reset password, verify email (noindex, KAN-168)
     api/health/route.ts      probe for Docker HEALTHCHECK and Kubernetes
@@ -26,6 +28,7 @@ src/
     api/backend.ts           @kiranamart/api-customer client (server side, CUSTOMER_API_URL)
     auth/                    customer session: adapters (mock | laravel), cookies, route helper, proxy guard
     location/                chosen delivery location: cookies, delivery check (mock | laravel), texts
+    shop/                    home, category and product data: adapters (mock | laravel), list query, texts, sitemap
     places/  addresses/  service-requests/   place search, address book, Notify me: one adapter folder each
   proxy.ts                   X-Request-Id + security headers on every response
   styles/globals.css         Tailwind + design system CSS only
@@ -52,9 +55,21 @@ e2e/                         Playwright smoke tests on the production build
 - Google's rules we follow: results show "Google Maps", nothing covers the logo and terms on the map, answers are not stored except the place a customer confirms.
 - `lib/api/json-route.ts` (route handlers), `call-backend.ts` (typed client + errors) and `client-fetch.ts` (browser, refreshes an expired session once) are shared by all new modules.
 
+## Shop pages (KAN-378)
+- Data: pages call `loadHome`, `loadCategory`, `loadProduct` (`lib/shop/load.ts`), the browser our routes `/api/shop/*`. Both use `getShop()`: `AUTH_MODE=mock` has a small shop, `laravel` asks the backend. The place goes to the backend in the header `X-Delivery-Location`, never in an address.
+- Components are in `features/catalog`: `components/` (card, rail, grid, notices), `list/` (filter, sort, "Show more"), `category/`, `product/`, `home/`. The list parts take `path` and `api` as text, so search (KAN-379) can use them with its own.
+- Filters, order, page, size and seller live in the address (`lib/shop/list-query.ts`). Unknown values are left out, never an error.
+- **No `loading.tsx` in `(shop)`**: it would start every answer with status 200, and search engines need the real 404 and 308. Use `ShopLink` for links to categories and products: `ShopNavigation` and `ShopOutlet` show the skeleton after 300 ms.
+- On the phone a page with `<PageBar>` hides the header and footer of the site.
+- Every "Add" button ends in `features/catalog/hooks/use-add-to-cart.ts`. The cart (KAN-85) changes only that file and the buttons in `add-button.tsx` and `buy-button.tsx`.
+- Product pictures are plain `<img>` through `ShopImage`: the storage has three ready sizes.
+- "How we sort products" (`how-we-sort.tsx`) must say what `ShopSort` in the backend does. Change both together.
+
 ## SEO rules
 - Every page exports `generateMetadata` (or `metadata`) built with `buildMetadata(getSiteConfig(), { title, description, path })`.
-- Public catalog pages are server-rendered. They add their URLs to `sitemap.ts`.
+- Public catalog pages are server-rendered. They add their URLs to `sitemap.ts`. `SitemapReader` reads the products category by category in the background and keeps them for an hour.
+- Filtered or sorted lists and empty categories send `noindex, follow`. The canonical address never has filters, size or seller.
+- Structured data goes through `<JsonLd>` (it escapes `<`); its content is in `lib/seo/shop-data.ts`.
 - `SITE_INDEXING=true` only in production. Everywhere else, robots.txt says `Disallow: /` and pages send `noindex, nofollow`.
 
 ## Runtime config (one image for all environments)

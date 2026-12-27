@@ -25,6 +25,19 @@ function parse<S extends z.ZodType>(schema: S, raw: unknown): z.infer<S> {
   throw new ApiError('VALIDATION_FAILED', { message: 'Some fields are not valid.', fields });
 }
 
+/** Reads something (KAN-378): the answer of the handler as JSON, never kept by a cache. */
+export function readRoute<Context, T>(handler: (req: NextRequest, context: Context) => Promise<T>) {
+  return async (req: NextRequest, context: Context): Promise<NextResponse> => {
+    try {
+      const res = NextResponse.json(await handler(req, context));
+      res.headers.set('Cache-Control', 'private, no-store');
+      return res;
+    } catch (error) {
+      return apiErrorResponse(error);
+    }
+  };
+}
+
 /** Changes something without a body (delete, make default, refresh). Still same-origin JSON only. */
 export function actionRoute<Context = unknown>(
   handler: (req: NextRequest, context: Context) => Promise<NextResponse>

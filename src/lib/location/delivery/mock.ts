@@ -1,5 +1,6 @@
 // Mock delivery check (KAN-266) for local work and Playwright. Same rules as the backend:
 //   Indiranagar, Ulsoor (Bengaluru): open, 15 minutes      Koramangala: closed, opens at 06:00
+//   Whitefield: only local shops deliver, 40 minutes (KAN-378)
 //   other Bengaluru (e.g. Devanahalli): outside            Pune: coming soon, in two months
 //   anywhere else (Mysuru, Lucknow): outside, no city
 import { metresBetween } from '../distance';
@@ -11,6 +12,8 @@ const STORES = [
   { id: 'store_mock_2', name: 'Koramangala', open: false, latitude: 12.9352, longitude: 77.6245 }
 ];
 const STORE_RADIUS_M = 3_500;
+/** Vendors with their own delivery, no store of ours. */
+const LOCAL_SHOPS = { latitude: 12.9698, longitude: 77.75 };
 
 const CITIES = [
   { name: 'Bengaluru', live: true, latitude: 12.9716, longitude: 77.5946 },
@@ -52,6 +55,15 @@ export function mockDelivery(point: GeoPoint, now = new Date()): Delivery {
     return store.open
       ? { ...covered, serviceable: true, reason: null, etaMinutes: 15 }
       : { ...covered, reason: 'closed', nextOpeningAt: nextSixOClock(now) };
+  }
+  if (metresBetween(LOCAL_SHOPS, point) <= STORE_RADIUS_M) {
+    return {
+      ...NOTHING,
+      serviceable: true,
+      reason: null,
+      city: { name: 'Bengaluru', expectedLaunchMonth: null },
+      etaMinutes: 40
+    };
   }
   const city = CITIES.find((c) => metresBetween(c, point) <= CITY_RADIUS_M);
   if (!city) return { ...NOTHING, reason: 'outside' };

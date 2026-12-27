@@ -8,13 +8,13 @@ test('home page renders with design system styles', async ({ page }) => {
   const res = await page.goto('/');
   expect(res?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Groceries delivered in minutes'
+    'Groceries delivered to your door'
   );
   await expect(page.getByRole('link', { name: 'KiranaMart' })).toBeVisible();
 
   // Primary colour comes from @kiranamart/tokens (Teal #0F7B5F), not from local CSS.
-  const button = page.getByRole('button', { name: 'Start shopping' });
-  await expect(button).toHaveCSS('background-color', 'rgb(15, 123, 95)');
+  const add = page.getByRole('button', { name: /^Add/ }).first();
+  await expect(add).toHaveCSS('border-color', 'rgb(15, 123, 95)');
   const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
   expect(font).toContain('Plus Jakarta Sans');
 });
@@ -43,10 +43,15 @@ test('robots.txt blocks crawlers when indexing is off', async ({ request }) => {
   expect(body).toContain('Disallow: /');
 });
 
-test('sitemap.xml lists the home page with the public URL', async ({ request }) => {
+test('sitemap.xml lists home, categories and products with the public URL', async ({ request }) => {
   const res = await request.get('/sitemap.xml');
   expect(res.status()).toBe(200);
-  expect(await res.text()).toContain(`<loc>${E2E_SITE_URL}/</loc>`);
+  const body = await res.text();
+  for (const path of ['/', '/category/milk', '/product/toned-milk-pr-000015']) {
+    expect(body).toContain(`<loc>${E2E_SITE_URL}${path}</loc>`);
+  }
+  // Nothing to buy there.
+  expect(body).not.toContain('/category/frozen-food');
 });
 
 test('health probe and security headers', async ({ request }) => {

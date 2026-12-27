@@ -7,6 +7,10 @@ type PageSeo = {
   description?: string;
   /** Path of the page, e.g. "/" or "/c/fruits-vegetables". Becomes the canonical URL. */
   path: string;
+  /** Leave the page out of search results but follow its links (filtered lists, empty categories). */
+  noindex?: boolean;
+  /** Picture for shared links. */
+  image?: { url: string; alt: string };
 };
 
 /** One place that turns page info into Next metadata: canonical URL, Open Graph, robots. */
@@ -23,8 +27,9 @@ export function buildMetadata(site: SiteConfig, page: PageSeo): Metadata {
       locale: site.locale,
       url,
       title: page.title ?? site.name,
-      description
+      description,
+      ...(page.image ? { images: [page.image] } : {})
     },
-    robots: site.indexing ? { index: true, follow: true } : { index: false, follow: false }
+    robots: site.indexing ? { index: !page.noindex, follow: true } : { index: false, follow: false }
   };
 }

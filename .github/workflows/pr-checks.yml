@@ -108,7 +108,7 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:3000/api/health
-          curl -fsS http://127.0.0.1:3000/ | grep -q 'Groceries delivered in minutes'
+          curl -fsS http://127.0.0.1:3000/ | grep -q 'Groceries delivered to your door'
           echo "Home page served from the Docker image."
           test "$(docker exec web id -u)" != "0"
           echo "Container runs as a non-root user."

@@ -1,0 +1,74 @@
+import { Button, cn } from '@kiranamart/ui-web';
+import { SheetHeading } from '@/components/responsive-sheet';
+import { rupees } from '@/lib/shop/money';
+import { MIN_OFFER_PERCENT, sellerKey, sellerName, sizeText } from '@/lib/shop/product';
+import type { Offer, ShopPlace, SizeWithSellers } from '@/lib/shop/types';
+import { broughtBy, offerDelivery } from './offer-text';
+
+/** All sellers of one size, in the order of the backend: can sell now, fastest, cheapest. */
+export function SellersList({
+  size,
+  chosen,
+  place,
+  onChoose,
+  onAbout
+}: {
+  size: SizeWithSellers;
+  chosen: Offer;
+  place: ShopPlace;
+  onChoose: (offer: Offer) => void;
+  onAbout: (offer: Offer) => void;
+}) {
+  return (
+    <>
+      <SheetHeading>
+        {size.sellers.length} sellers for {sizeText(size)}
+      </SheetHeading>
+      <ul className='divide-y border-t'>
+        {size.sellers.map((offer) => {
+          const name = sellerName(offer);
+          const isChosen = sellerKey(offer) === sellerKey(chosen);
+          return (
+            <li key={sellerKey(offer)} className='flex items-center gap-3 py-3'>
+              <div className='min-w-0 flex-1 text-sm'>
+                {offer.vendor_id === null ? (
+                  <p className='font-semibold'>{name}</p>
+                ) : (
+                  <Button
+                    type='button'
+                    variant='link'
+                    className='h-auto min-h-6 justify-start p-0 text-left font-semibold whitespace-normal underline'
+                    onClick={() => onAbout(offer)}
+                  >
+                    <span className='sr-only'>About</span> {name}
+                  </Button>
+                )}
+                <p className='text-muted-foreground'>
+                  {offerDelivery(offer, place)}, {broughtBy(offer)}
+                </p>
+                <p>
+                  <strong>{rupees(offer.price_paise)}</strong>
+                  {offer.off_percent >= MIN_OFFER_PERCENT && (
+                    <span className='text-muted-foreground'> {offer.off_percent}% off</span>
+                  )}
+                </p>
+              </div>
+              <Button
+                type='button'
+                variant='outline'
+                className={cn('h-11 w-24 sm:h-10', isChosen && 'bg-muted')}
+                disabled={isChosen}
+                onClick={() => onChoose(offer)}
+              >
+                {isChosen ? 'Chosen' : 'Choose'} <span className='sr-only'>{name}</span>
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className='text-muted-foreground text-xs'>
+        Fastest first, then cheapest. Items from different sellers arrive separately.
+      </p>
+    </>
+  );
+}

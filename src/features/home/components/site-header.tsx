@@ -14,7 +14,7 @@ export async function SiteHeader({ area = 'shop' }: { area?: 'shop' | 'account' 
   const customer = await getCurrentCustomer();
   const shop = area === 'shop';
   return (
-    <header className='bg-background sticky top-0 z-10 border-b'>
+    <header className='bg-background sticky top-0 z-10 border-b max-sm:group-has-data-page-bar/shop:hidden'>
       <div className='mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:gap-6'>
         <Link
           href='/'

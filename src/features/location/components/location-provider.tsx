@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from '@kiranamart/ui-web';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   createContext,
@@ -9,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
   type ReactNode
 } from 'react';
 import { useCustomer } from '@/features/auth/components/customer-provider';
@@ -23,8 +25,12 @@ export const NOT_SERVICEABLE_PATH = '/not-serviceable';
 
 interface LocationState {
   location: ChosenLocation | null;
-  /** Any button may open the picker: header, not-serviceable page, later "Add" without a location. */
+  /** Any button may open the picker: header, not-serviceable page, notices. */
   openPicker: () => void;
+  /** "Add" without a place we deliver to: the picker says why it opened (KAN-378). */
+  openPickerToAdd: () => void;
+  /** A new location was kept and the page is loading again for it. */
+  changing: boolean;
   /** After a new location was kept: close the picker, show the right page with fresh data. */
   locationChanged: (location: ChosenLocation) => void;
 }
@@ -57,18 +63,31 @@ export function LocationProvider({
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [toAdd, setToAdd] = useState(false);
+  const [changing, startChange] = useTransition();
   const customerId = useCustomer()?.id ?? null;
   const { mutateAsync: refresh } = useRefreshLocation();
   const { mutateAsync: restore } = useRestoreLocation();
 
-  const openPicker = useCallback(() => setOpen(true), []);
+  const openPicker = useCallback(() => {
+    setToAdd(false);
+    setOpen(true);
+  }, []);
+  const openPickerToAdd = useCallback(() => {
+    setToAdd(true);
+    setOpen(true);
+  }, []);
 
   const locationChanged = useCallback(
     (next: ChosenLocation) => {
       setOpen(false);
-      if (!hasStore(next.delivery)) router.push(NOT_SERVICEABLE_PATH);
-      else if (pathname === NOT_SERVICEABLE_PATH) router.push('/');
-      router.refresh();
+      const served = hasStore(next.delivery);
+      startChange(() => {
+        if (!served) router.push(NOT_SERVICEABLE_PATH);
+        else if (pathname === NOT_SERVICEABLE_PATH) router.push('/');
+        router.refresh();
+      });
+      if (served) toast(`Now showing products for ${next.address?.name ?? next.place.area}.`);
     },
     [pathname, router]
   );
@@ -110,13 +129,17 @@ export function LocationProvider({
   }, [autoOpen, customerId, hasLocation, restore, router]);
 
   const state = useMemo(
-    () => ({ location, openPicker, locationChanged }),
-    [location, openPicker, locationChanged]
+    () => ({ location, openPicker, openPickerToAdd, changing, locationChanged }),
+    [location, openPicker, openPickerToAdd, changing, locationChanged]
   );
   return (
     <LocationContext value={state}>
       {children}
-      <LocationPicker open={open} onOpenChange={setOpen} />
+      <LocationPicker
+        open={open}
+        onOpenChange={setOpen}
+        note={toAdd ? 'We need your location to add products to the cart.' : undefined}
+      />
     </LocationContext>
   );
 }
