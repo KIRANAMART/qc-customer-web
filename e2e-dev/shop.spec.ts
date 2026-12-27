@@ -2,10 +2,11 @@
 // https://shop.<domain> (AUTH_MODE=laravel) -> Kong -> qc-backend. The store and the products are its
 // own (test-store.ts, test-goods.ts). Settings and what a run leaves behind: e2e-dev/README.md.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { deliverTo } from './deliver-to';
 import { DEV_BASE_URL, newTestMobile } from './dev-env';
 import { otpLogin } from './otp-login';
 import { StaffApi } from './staff-api';
-import { ATTA, putGoodsOnSale, RICE, type TestGoods } from './test-goods';
+import { ATTA, productUrl, putGoodsOnSale, RICE, type TestGoods } from './test-goods';
 import { STORE_POINT, TestStore } from './test-store';
 
 test.describe.configure({ mode: 'serial' });
@@ -31,19 +32,8 @@ test.afterAll(async () => {
   await staff?.dispose();
 });
 
-const productUrl = ({ number, name }: { number: string; name: string }) =>
-  `/product/${name.toLowerCase().replaceAll(' ', '-')}-${number.toLowerCase()}`;
 const card = (page: Page, name: string) =>
   page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
-
-/** Chooses a place without the picker, which location.spec.ts tests. */
-async function deliverTo(page: Page, point: typeof STORE_POINT, area: string) {
-  const res = await page.request.post('/api/location', {
-    data: { point, place: { area, city: 'Lakshadweep', pincode: '682559' } },
-    headers: { Origin: new URL(DEV_BASE_URL).origin }
-  });
-  expect(res.ok(), await res.text()).toBe(true);
-}
 
 /** Chooses the place with the picker, as a customer does. */
 async function detectPlace(page: Page) {
@@ -74,7 +64,7 @@ test('a product page shows the real product, also where nobody sells it', async 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(RICE.name);
   await expect(page.getByText('Not sold at your address.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add to cart' })).toHaveCount(0);
-  await loaded(page.getByRole('img', { name: `${RICE.name}, front of the pack` }).first());
+  await loaded(page.getByRole('img', { name: /front of the pack$/ }).first());
   await expect(page.getByText('Test Mill, 1 Test Road, Bengaluru 560001')).toBeVisible();
 
   const status = async (path: string) => {

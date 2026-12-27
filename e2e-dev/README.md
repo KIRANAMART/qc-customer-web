@@ -1,4 +1,4 @@
-# Dev end-to-end tests: customer login (KAN-174), delivery location (KAN-270), shop pages (KAN-384)
+# Dev end-to-end tests: customer login (KAN-174), delivery location (KAN-270), shop pages (KAN-384), search (KAN-385)
 
 `pnpm test:e2e:dev` runs `e2e-dev/*.spec.ts` with Playwright against the **real dev stack**:
 browser -> https://shop.<domain> (AUTH_MODE=laravel) -> Kong -> qc-backend `/customer/v1/auth`.
@@ -37,6 +37,17 @@ sitemap. Those tickets must give the SKUs `E2E-SHOP-ATTA-1KG` and `E2E-SHOP-ATTA
 `Test Shop Minicoy` (in `test-goods.ts`, through the admin API), and nothing for `E2E-SHOP-RICE-1KG`.
 The main store (`STORES_MAIN_STORE` of the backend) must not be the test store.
 
+## `search.spec.ts`
+Needs the same as `shop.spec.ts`, and the Hindi word list in the database: `php artisan catalog:refresh-search`, once after
+the first deploy of the search (then it runs every night). It uses the same store and seven products (`SEARCH_GOODS` in
+`test-goods.ts`), made once and **hidden after every run**.
+
+Covers: "chawal" is known where nobody sells rice, and nonsense finds nothing; "aloo", "pyaaz" and "doodh" show potato, onion and
+milk first; "tomoto" and "dooodh" are corrected; "atta 5 kg" shows that size, "atta 10 kg" says that nobody has it; suggestions.
+
+Only the first test runs **until prices (KAN-83) and stock (KAN-84) exist**, the other four are skipped. Those tickets must
+give every SKU of `SEARCH_GOODS` a price and stock in `Test Shop Minicoy`, except `E2E-SHOP-RICE-1KG`.
+
 ## Run (needs the SSH tunnel + KUBECONFIG of qc-infra-terraform docs/k3s.md)
 ```bash
 export E2E_STAFF_IDENTIFIER=e2e@kiranamart.test
@@ -47,8 +58,8 @@ pnpm test:e2e:dev location   # one file; customer-auth needs no staff password
 | Variable | Default | Meaning |
 |---|---|---|
 | `E2E_BASE_URL` | `https://shop.130-210-93-66.sslip.io` | customer web to test |
-| `E2E_STAFF_IDENTIFIER`, `E2E_STAFF_PASSWORD` | none | staff who may create, open and close stores (`location`, `shop`) |
-| `E2E_API_URL` | `https://api.130-210-93-66.sslip.io` | backend for the admin API calls (`location`, `shop`) |
+| `E2E_STAFF_IDENTIFIER`, `E2E_STAFF_PASSWORD` | none | staff who may create, open and close stores (`location`, `shop`, `search`) |
+| `E2E_API_URL` | `https://api.130-210-93-66.sslip.io` | backend for the admin API calls (`location`, `shop`, `search`) |
 | `E2E_SMS_LOG_CMD` | `kubectl -n kiranamart-dev logs deploy/qc-backend-api --since=10m --tail=5000` | prints the SMS log |
 | `E2E_MAIL_LOG_CMD` | `kubectl -n kiranamart-dev logs deploy/qc-backend-worker --since=10m --tail=5000` | prints the mail log |
 

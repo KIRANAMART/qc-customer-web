@@ -1,9 +1,11 @@
-// Two products of its own for the shop test (KAN-384), made through the admin API. They are made once
+// Products of our own for the shop test (KAN-384) and the search test (KAN-385), made through the admin API. They are made once
 // and used again. Between runs they are hidden, so customers never see them.
 import type { Page } from '@playwright/test';
 import type { StaffApi } from './staff-api';
 
 const PHOTO = 'test-shop-photo.png';
+/** The text belongs to the photo, and all our products share one. */
+const PHOTO_ALT = 'Test product, front of the pack';
 /** Not a real HSN code: chapter 99 has no goods. */
 const TAX = { name: 'Test Shop Tax', hsn_code: '99990384', gst_rate: 5, note: null };
 
@@ -23,6 +25,24 @@ export const RICE = {
   category: 'basmati-rice',
   sizes: [{ size: 1, unit: 'kg', mrp_paise: 15000, sku: 'E2E-SHOP-RICE-1KG', ...PACK }]
 };
+
+const oneKg = (name: string, category: string, sku: string, unit: 'kg' | 'l' = 'kg') => ({
+  name,
+  category,
+  sizes: [{ size: 1, unit, mrp_paise: 6000, sku, ...PACK }]
+});
+/** What the search test looks for. The chocolate has "milk" in its name, but is not milk. */
+export const SEARCH_GOODS = {
+  tomato: oneKg('Test Shop Tomato', 'onion-potato-and-tomato', 'E2E-SEARCH-TOMATO-1KG'),
+  potato: oneKg('Test Shop Potato', 'onion-potato-and-tomato', 'E2E-SEARCH-POTATO-1KG'),
+  onion: oneKg('Test Shop Onion', 'onion-potato-and-tomato', 'E2E-SEARCH-ONION-1KG'),
+  milk: oneKg('Test Shop Cow Milk', 'cow-milk', 'E2E-SEARCH-MILK-1L', 'l'),
+  chocolate: oneKg('Test Shop Milk Chocolate', 'chocolates-and-sweets', 'E2E-SEARCH-CHOCOLATE-1KG'),
+  atta: ATTA,
+  rice: RICE
+};
+
+type Goods = typeof ATTA;
 
 interface Category {
   id: string;
@@ -48,6 +68,9 @@ interface Attribute {
   values: { id: string; code: string | null }[];
 }
 
+export const productUrl = ({ number, name }: { number: string; name: string }) =>
+  `/product/${name.toLowerCase().replaceAll(' ', '-')}-${number.toLowerCase()}`;
+
 export interface TestGoods {
   atta: Product;
   rice: Product;
@@ -58,22 +81,34 @@ export interface TestGoods {
 
 /** `page`: any page, it only draws the photo. */
 export async function putGoodsOnSale(api: StaffApi, page: Page): Promise<TestGoods> {
-  const categories = await api.call<Category[]>('GET', '/catalog/categories');
+  const categories = await listCategories(api);
   const atta = await onSale(api, page, ATTA, categories);
   const rice = await onSale(api, page, RICE, categories);
   return {
     atta,
     rice,
     path: pathTo(categories, ATTA.category),
-    async hide() {
-      for (const { name } of [atta, rice]) {
-        // Read again: a change by someone else may not keep it in the shop.
-        const product = await find(api, name);
-        if (product?.status === 'active') await turn(api, product, 'hide');
-      }
-    }
+    hide: () => hideGoods(api, [ATTA, RICE])
   };
 }
+
+/** For the search test; answers the potato. Take them off again with hideGoods(). */
+export async function putSearchGoodsOnSale(api: StaffApi, page: Page): Promise<Product> {
+  const { potato, ...others } = SEARCH_GOODS;
+  const categories = await listCategories(api);
+  for (const goods of Object.values(others)) await onSale(api, page, goods, categories);
+  return onSale(api, page, potato, categories);
+}
+
+export async function hideGoods(api: StaffApi, goods: Goods[]): Promise<void> {
+  for (const { name } of goods) {
+    // Read again: a change by someone else may not keep it in the shop.
+    const product = await find(api, name);
+    if (product?.status === 'active') await turn(api, product, 'hide');
+  }
+}
+
+const listCategories = (api: StaffApi) => api.call<Category[]>('GET', '/catalog/categories');
 
 function pathTo(categories: Category[], slug: string): Category[] {
   const category = categories.find((c) => c.slug === slug);
@@ -96,7 +131,7 @@ const turn = (api: StaffApi, { id, version }: Product, action: 'activate' | 'hid
 async function onSale(
   api: StaffApi,
   page: Page,
-  { name, category, sizes }: typeof ATTA,
+  { name, category, sizes }: Goods,
   categories: Category[]
 ): Promise<Product> {
   const saved = await find(api, name);
@@ -117,7 +152,7 @@ async function onSale(
     },
     pack_sizes: sizes,
     attributes: await answers(api),
-    images: [{ image_id: await photo(api, page), alt_text: `${name}, front of the pack` }]
+    images: [{ image_id: await photo(api, page), alt_text: PHOTO_ALT }]
   });
 }
 

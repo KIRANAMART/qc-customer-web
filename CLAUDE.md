@@ -15,7 +15,7 @@ KAN-61 (APP-1) added the skeleton: Next.js 16 (App Router), React 19, TypeScript
 | Lint / format | `pnpm lint` (oxlint), `pnpm format` (oxfmt) |
 | **Unit tests** | `pnpm test` (Vitest + Testing Library, files `src/**/*.test.ts(x)`) |
 | **Smoke tests** | `pnpm test:e2e` (Playwright, `e2e/`; builds and starts the app on 127.0.0.1:3200 with `SITE_URL=https://shop.example.test`) |
-| Dev e2e (not CI) | `pnpm test:e2e:dev` (customer login, delivery location, addresses and shop pages against dev, reads OTP/mail from backend logs via kubectl; `e2e-dev/README.md`) |
+| Dev e2e (not CI) | `pnpm test:e2e:dev` (customer login, delivery location, addresses, shop pages and search against dev, reads OTP/mail from backend logs via kubectl; `e2e-dev/README.md`) |
 | Docker image | `DOCKER_BUILDKIT=1 docker build --secret id=npmrc,src=$HOME/.npmrc -t qc-customer-web:local .` then `docker run --rm -p 3200:3000 -e SITE_URL=http://localhost:3200 qc-customer-web:local` |
 
 CI (`.github/workflows/pr-checks.yml`): governance, `quality / Node quality (lint, typecheck, test, build)` (shared `node-quality.yml@v1` with GitHub Packages), "Playwright smoke" and "Docker image (build + health check)". All four are required on `main`.
