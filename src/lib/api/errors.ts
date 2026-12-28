@@ -10,6 +10,8 @@ export type ApiErrorCode =
   | 'RATE_LIMITED'
   | 'ADDRESS_LIMIT_REACHED'
   | 'PLACE_ALREADY_SERVED'
+  /** Typed codes only; coupons of the list still work (KAN-447). */
+  | 'COUPON_TOO_MANY_TRIES'
   /** No place search in this environment, or the provider failed. */
   | 'PLACES_UNAVAILABLE'
   /** Network failure, 5xx or an answer we do not know. */
@@ -23,6 +25,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   RATE_LIMITED: 429,
   ADDRESS_LIMIT_REACHED: 409,
   PLACE_ALREADY_SERVED: 409,
+  COUPON_TOO_MANY_TRIES: 429,
   PLACES_UNAVAILABLE: 503,
   SERVER_ERROR: 502
 };

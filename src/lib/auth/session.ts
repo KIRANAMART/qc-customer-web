@@ -76,6 +76,17 @@ export async function requireAccessToken(): Promise<string> {
   return token;
 }
 
+/**
+ * Route handlers that work for guests too (KAN-447): the token, or null for a guest. A customer whose
+ * token ended gets a 401, so the browser renews it; as a guest the answer would be another one.
+ */
+export async function optionalAccessToken(): Promise<string | null> {
+  const jar = await cookies();
+  const token = jar.get(ACCESS_COOKIE)?.value;
+  if (!token && jar.has(SESSION_FLAG_COOKIE)) throw signInRequired();
+  return token ?? null;
+}
+
 /** Route handlers that also need to know who it is. */
 export async function requireSession(): Promise<{ accessToken: string; customer: CustomerUser }> {
   const accessToken = await requireAccessToken();

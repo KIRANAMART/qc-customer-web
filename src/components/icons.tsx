@@ -59,5 +59,6 @@ export const Icons = {
   ),
   trending: icon(<path d='M4 17l6-6 4 4 6-7M15 8h5v5' />),
   grid: icon(<path d='M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z' />),
+  coupon: icon(<path d='M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 9.5v1M14 13.5v1' />),
   picture: icon(<path d='M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4' />)
 };
