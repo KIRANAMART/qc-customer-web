@@ -9,8 +9,8 @@ import { STORE_POINT, TestStore } from './test-store';
 
 test.describe.configure({ mode: 'serial' });
 
-const NO_PRICES =
-  'The test store has no price or stock for the search goods: prices (KAN-83) and stock (KAN-84) are not there yet.';
+const NO_STOCK =
+  'The test store has no stock for the search goods: stock (KAN-84) is not there yet.';
 const NO_WORD_LIST =
   'The Hindi word list is not loaded. Run "php artisan catalog:refresh-search" in the backend.';
 const { tomato, potato, onion, milk, chocolate, atta } = SEARCH_GOODS;
@@ -22,7 +22,7 @@ test.beforeAll(async ({ browser }) => {
   staff = await StaffApi.signIn();
   store = await TestStore.open(staff);
   const page = await browser.newPage();
-  potatoUrl = productUrl(await putSearchGoodsOnSale(staff, page));
+  potatoUrl = productUrl(await putSearchGoodsOnSale(staff, store, page));
   await page.close();
 });
 test.afterAll(async () => {
@@ -38,11 +38,11 @@ const names = (page: Page) => page.getByRole('article').getByRole('heading', { l
 const search = (page: Page, words: string) =>
   page.goto(`/search?${new URLSearchParams({ q: words })}`);
 
-async function skipWithoutPrices(page: Page) {
+async function skipWithoutStock(page: Page) {
   await page.goto(potatoUrl);
   await expect(heading(page)).toContainText(potato.name);
-  test.skip((await page.getByText('Not sold at your address.').count()) > 0, NO_PRICES);
-  // The backend keeps the list of what a store sells for a minute, so new goods can take that long.
+  test.skip((await page.getByText('Not sold at your address.').count()) > 0, NO_STOCK);
+  // The backend keeps the list of what a store sells for a minute, so goods that were hidden can take that long.
   await expect(async () => {
     await search(page, potato.name);
     await expect(names(page).first()).toHaveText(potato.name, { timeout: 2_000 });
@@ -61,7 +61,7 @@ test('knows a Hindi word also where nobody sells the product', async ({ page }) 
 });
 
 test('Hindi words bring the right product first', async ({ page }) => {
-  await skipWithoutPrices(page);
+  await skipWithoutStock(page);
   for (const [typed, means, product] of [
     ['aloo', 'potato', potato],
     ['pyaaz', 'onion', onion],
@@ -77,7 +77,7 @@ test('Hindi words bring the right product first', async ({ page }) => {
 });
 
 test('a misspelled word is corrected, and the page says so', async ({ page }) => {
-  await skipWithoutPrices(page);
+  await skipWithoutStock(page);
   await search(page, 'tomoto');
   await expect(heading(page)).toHaveText('Results for "tomato"');
   await expect(
@@ -94,7 +94,7 @@ test('a misspelled word is corrected, and the page says so', async ({ page }) =>
 test('a size in the words is on the card, or the page says that nobody has it', async ({
   page
 }) => {
-  await skipWithoutPrices(page);
+  await skipWithoutStock(page);
   const card = page.getByRole('article').filter({ hasText: atta.name });
   await search(page, 'atta 5 kg');
   await expect(card).toContainText('5 kg');
@@ -106,7 +106,7 @@ test('a size in the words is on the card, or the page says that nobody has it', 
 });
 
 test('suggestions while typing lead to the product', async ({ page }) => {
-  await skipWithoutPrices(page);
+  await skipWithoutStock(page);
   await page.goto('/');
   const options = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option');
   // Typing works once the page's JavaScript runs.

@@ -1,7 +1,8 @@
 // Products of our own for the shop test (KAN-384) and the search test (KAN-385), made through the admin API. They are made once
-// and used again. Between runs they are hidden, so customers never see them.
+// and used again. Between runs they are hidden, so customers never see them. Each has a price in the test store (KAN-449).
 import type { Page } from '@playwright/test';
 import type { StaffApi } from './staff-api';
+import type { TestStore } from './test-store';
 
 const PHOTO = 'test-shop-photo.png';
 /** The text belongs to the photo, and all our products share one. */
@@ -10,7 +11,7 @@ const PHOTO_ALT = 'Test product, front of the pack';
 const TAX = { name: 'Test Shop Tax', hsn_code: '99990384', gst_rate: 5, note: null };
 
 const PACK = { status: 'active', attributes: [] };
-/** The SKUs name the products for the price (KAN-83) and stock (KAN-84) of the test store. */
+/** The SKUs name the products for the stock (KAN-84) of the test store. */
 export const ATTA = {
   name: 'Test Shop Atta',
   category: 'wheat-atta',
@@ -19,7 +20,7 @@ export const ATTA = {
     { size: 5, unit: 'kg', mrp_paise: 32000, sku: 'E2E-SHOP-ATTA-5KG', ...PACK }
   ]
 };
-/** On sale, but not in the test store. */
+/** On sale, but without a price in the test store. */
 export const RICE = {
   name: 'Test Shop Rice',
   category: 'basmati-rice',
@@ -57,6 +58,11 @@ interface Product {
   status: 'draft' | 'active' | 'hidden';
   version: number;
 }
+interface StorePrice {
+  store: { id: string };
+  price_paise: number | null;
+  version: number;
+}
 interface Picture {
   id: string;
   file_name: string;
@@ -80,9 +86,14 @@ export interface TestGoods {
 }
 
 /** `page`: any page, it only draws the photo. */
-export async function putGoodsOnSale(api: StaffApi, page: Page): Promise<TestGoods> {
+export async function putGoodsOnSale(
+  api: StaffApi,
+  store: TestStore,
+  page: Page
+): Promise<TestGoods> {
   const categories = await listCategories(api);
   const atta = await onSale(api, page, ATTA, categories);
+  await setPrices(api, store, atta);
   const rice = await onSale(api, page, RICE, categories);
   return {
     atta,
@@ -93,11 +104,19 @@ export async function putGoodsOnSale(api: StaffApi, page: Page): Promise<TestGoo
 }
 
 /** For the search test; answers the potato. Take them off again with hideGoods(). */
-export async function putSearchGoodsOnSale(api: StaffApi, page: Page): Promise<Product> {
-  const { potato, ...others } = SEARCH_GOODS;
+export async function putSearchGoodsOnSale(
+  api: StaffApi,
+  store: TestStore,
+  page: Page
+): Promise<Product> {
   const categories = await listCategories(api);
-  for (const goods of Object.values(others)) await onSale(api, page, goods, categories);
-  return onSale(api, page, potato, categories);
+  let potato: Product | undefined;
+  for (const goods of Object.values(SEARCH_GOODS)) {
+    const product = await onSale(api, page, goods, categories);
+    if (goods !== RICE) await setPrices(api, store, product);
+    if (goods === SEARCH_GOODS.potato) potato = product;
+  }
+  return potato!;
 }
 
 export async function hideGoods(api: StaffApi, goods: Goods[]): Promise<void> {
@@ -105,6 +124,25 @@ export async function hideGoods(api: StaffApi, goods: Goods[]): Promise<void> {
     // Read again: a change by someone else may not keep it in the shop.
     const product = await find(api, name);
     if (product?.status === 'active') await turn(api, product, 'hide');
+  }
+}
+
+/** Every size 5 rupees below its MRP in the test store. A price that is there already stays. */
+async function setPrices(api: StaffApi, store: TestStore, { id }: Product) {
+  const { pack_sizes: sizes } = await api.call<{ pack_sizes: { id: string; mrp_paise: number }[] }>(
+    'GET',
+    `/catalog/products/${id}`
+  );
+  for (const { id: size, mrp_paise: mrp } of sizes) {
+    const path = `/pricing/prices/${size}`;
+    const { stores } = await api.call<{ stores: StorePrice[] }>('GET', path);
+    const saved = stores.find((one) => one.store.id === store.id);
+    if (saved?.price_paise != null) continue;
+    await api.call('PUT', path, {
+      store_id: store.id,
+      price_paise: mrp - 500,
+      version: saved?.version ?? 0
+    });
   }
 }
 

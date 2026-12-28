@@ -37,7 +37,7 @@ interface Row {
 export class TestStore {
   private constructor(
     private readonly api: StaffApi,
-    private readonly id: string
+    readonly id: string
   ) {}
 
   /** Makes sure the store takes orders right now. */

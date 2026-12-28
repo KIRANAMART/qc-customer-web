@@ -32,9 +32,9 @@ The products are **hidden and the store is closed after every run**. If a run is
 Covers: a product page with its photo and label, 404 and 308; pick the location, open the category, open the product;
 only goods of the store that delivers; the sitemap; four pages opened at once after 15 minutes stay logged in.
 
-Two tests are **skipped until prices (KAN-83) and stock (KAN-84) exist**: the way from location to product, and the
-sitemap. Those tickets must give the SKUs `E2E-SHOP-ATTA-1KG` and `E2E-SHOP-ATTA-5KG` a price and stock in
-`Test Shop Minicoy` (in `test-goods.ts`, through the admin API), and nothing for `E2E-SHOP-RICE-1KG`.
+The atta gets a price in `Test Shop Minicoy` through the admin API (KAN-449, `test-goods.ts`), the rice gets none.
+Two tests are **skipped until stock (KAN-84) exists**: the way from location to product, and the sitemap. That ticket must
+give the SKUs `E2E-SHOP-ATTA-1KG` and `E2E-SHOP-ATTA-5KG` stock in the test store (in `test-goods.ts`, too).
 The main store (`STORES_MAIN_STORE` of the backend) must not be the test store.
 
 ## `search.spec.ts`
@@ -45,8 +45,9 @@ the first deploy of the search (then it runs every night). It uses the same stor
 Covers: "chawal" is known where nobody sells rice, and nonsense finds nothing; "aloo", "pyaaz" and "doodh" show potato, onion and
 milk first; "tomoto" and "dooodh" are corrected; "atta 5 kg" shows that size, "atta 10 kg" says that nobody has it; suggestions.
 
-Only the first test runs **until prices (KAN-83) and stock (KAN-84) exist**, the other four are skipped. Those tickets must
-give every SKU of `SEARCH_GOODS` a price and stock in `Test Shop Minicoy`, except `E2E-SHOP-RICE-1KG`.
+Every product but the rice gets a price in `Test Shop Minicoy` (KAN-449). Only the first test runs **until stock (KAN-84)
+exists**, the other four are skipped. That ticket must give every SKU of `SEARCH_GOODS` stock there, except
+`E2E-SHOP-RICE-1KG`.
 
 ## Run (needs the SSH tunnel + KUBECONFIG of qc-infra-terraform docs/k3s.md)
 ```bash

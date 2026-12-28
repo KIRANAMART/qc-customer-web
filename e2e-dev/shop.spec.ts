@@ -11,8 +11,7 @@ import { STORE_POINT, TestStore } from './test-store';
 
 test.describe.configure({ mode: 'serial' });
 
-const NO_PRICES =
-  'The test store has no price or stock for Test Shop Atta: prices (KAN-83) and stock (KAN-84) are not there yet.';
+const NO_STOCK = 'The test store has no stock for Test Shop Atta: stock (KAN-84) is not there yet.';
 /** Androth: no store and no city of ours within 50 km. */
 const ELSEWHERE = { latitude: 10.8138, longitude: 73.6802 };
 
@@ -23,7 +22,7 @@ test.beforeAll(async ({ browser }) => {
   staff = await StaffApi.signIn();
   store = await TestStore.open(staff);
   const page = await browser.newPage();
-  goods = await putGoodsOnSale(staff, page);
+  goods = await putGoodsOnSale(staff, store, page);
   await page.close();
 });
 test.afterAll(async () => {
@@ -45,10 +44,10 @@ async function detectPlace(page: Page) {
   );
 }
 
-async function skipWithoutPrices(page: Page) {
+async function skipWithoutStock(page: Page) {
   await page.goto(productUrl(goods.atta));
   await expect(page.getByRole('heading', { level: 1 })).toContainText(ATTA.name);
-  test.skip((await page.getByText('Not sold at your address.').count()) > 0, NO_PRICES);
+  test.skip((await page.getByText('Not sold at your address.').count()) > 0, NO_STOCK);
 }
 
 /** The picture is there and has the size it should have, not the grey tile of a missing one. */
@@ -83,10 +82,10 @@ test.describe('at the test store', () => {
   test('pick the location, open the category, open the product', async ({ page }) => {
     await page.goto('/');
     await detectPlace(page);
-    await skipWithoutPrices(page);
+    await skipWithoutStock(page);
 
     const [main, second, third] = goods.path.map(({ name }) => name) as [string, string, string];
-    // The backend keeps the list of what a store sells for a minute, so new goods can take that long.
+    // The backend keeps the list of what a store sells for a minute, so goods that were hidden can take that long.
     await expect(async () => {
       await page.goto(`/category/${goods.path[0]!.slug}`);
       await expect(card(page, ATTA.name)).toBeVisible({ timeout: 2_000 });
@@ -115,6 +114,8 @@ test.describe('at the test store', () => {
     await expect(page).toHaveURL(productUrl(goods.atta));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${ATTA.name}, 1 kg`);
     await expect(page.getByText('Delivery in 15 minutes').last()).toBeVisible();
+    // MRP 70 and 320 rupees; the test store is 5 rupees cheaper.
+    await expect(page.getByText('₹65 per kg, all taxes included')).toBeVisible();
     await page.getByText('5 kg', { exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${ATTA.name}, 5 kg`);
     await page.getByRole('button', { name: 'Add to cart' }).first().click();
@@ -154,7 +155,7 @@ test('the sitemap lists what the main store sells, and every address works', asy
     return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url!));
   };
   expect((await sitemap())[0]?.origin, 'SITE_URL of the shop').toBe(new URL(DEV_BASE_URL).origin);
-  test.skip(categories.length === 0, 'The main store sells nothing yet: no prices or stock.');
+  test.skip(categories.length === 0, 'The main store sells nothing yet: no stock.');
 
   // Read in the background after a restart, and kept for an hour.
   let listed: string[] = [];
