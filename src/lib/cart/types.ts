@@ -12,7 +12,10 @@ export interface CartLine {
   /** Null = our own store. */
   sellerName: string | null;
   quantity: number;
-  /** The price the customer saw last in the cart or said yes to. Null: not in the cart page yet. */
+  /**
+   * The price the customer saw last: at first the one they tapped "Add" at, then the one of the cart.
+   * Null: not known, then a change can't be told.
+   */
   seenPricePaise: number | null;
 }
 

@@ -28,7 +28,9 @@ export function AddSizeButton({
       type='button'
       variant='outline'
       className={LOOK}
-      onClick={() => add({ sizeId: size.id, listingId: size.seller.listing_id })}
+      onClick={() =>
+        add({ sizeId: size.id, listingId: size.seller.listing_id, pricePaise: price.price_paise })
+      }
     >
       Add <span className='sr-only'>{name}</span>
     </Button>

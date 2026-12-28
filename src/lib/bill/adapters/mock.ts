@@ -27,7 +27,7 @@ function lineOf(item: QuoteItem, pricePaise: number | null): QuoteLine {
 }
 
 export const mockQuotes: QuoteAdapter = {
-  async quote({ items, couponCode, seenFees }, context): Promise<Quote> {
+  async quote({ items, couponCode, seenFees, keepPrices }, context): Promise<Quote> {
     const { now = {}, soldOut = [], fees = FEES, fails } = cartNamed(await mockCartName());
     if (fails) throw new ApiError('SERVER_ERROR');
     const priceOf = (id: string): number | null => {
@@ -63,6 +63,7 @@ export const mockQuotes: QuoteAdapter = {
             }
           ]
     );
+    const canOrder = lines.length > 0 && lines.every(({ status }) => status === 'ok');
     return {
       lines,
       bill,
@@ -74,9 +75,12 @@ export const mockQuotes: QuoteAdapter = {
       },
       fees,
       changes: mockChanges(priced, before, bill),
-      can_order: lines.length > 0 && lines.every(({ status }) => status === 'ok'),
+      can_order: canOrder,
       store_name: 'Indiranagar',
-      kept: null
+      kept:
+        keepPrices && canOrder
+          ? { id: 'mock-quote', expires_at: new Date(Date.now() + 10 * 60_000).toISOString() }
+          : null
     };
   }
 };

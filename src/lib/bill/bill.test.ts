@@ -7,7 +7,7 @@ import type { Quote } from './types';
 import { billView, freeDeliveryView } from './view';
 
 describe('laravel quotes', () => {
-  const ask = async (accessToken: string | null, point = true) => {
+  const ask = async (accessToken: string | null, point = true, keepPrices = false) => {
     const calls: Request[] = [];
     const { quote } = quotedCart('usual');
     const quotes = createLaravelQuotes({
@@ -21,7 +21,8 @@ describe('laravel quotes', () => {
       {
         items: [{ packSizeId: 'p1', listingId: null, quantity: 2, seenPricePaise: 2_800 }],
         couponCode: 'FRESH20',
-        seenFees: FEES
+        seenFees: FEES,
+        keepPrices
       },
       { accessToken, point: point ? { latitude: 12.9719, longitude: 77.6412 } : null }
     );
@@ -39,8 +40,14 @@ describe('laravel quotes', () => {
     expect(await request.json()).toEqual({
       items: [{ pack_size_id: 'p1', listing_id: null, quantity: 2, seen_price_paise: 2_800 }],
       coupon_code: 'FRESH20',
-      seen_fees: FEES
+      seen_fees: FEES,
+      keep_prices: false
     });
+  });
+
+  it('keeps the prices only when the checkout starts', async () => {
+    const request = await ask('token-1', true, true);
+    expect(await request.json()).toMatchObject({ keep_prices: true });
   });
 
   it('works for a guest without a place', async () => {

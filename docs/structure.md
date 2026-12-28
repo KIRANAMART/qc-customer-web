@@ -100,8 +100,9 @@ e2e/                         Playwright smoke tests on the production build
 - `loadCartPage` (`lib/cart/load.ts`) asks for the quote with the coupon and with what the customer saw last (price of each line, fees). The answer has the changes and says if they need a yes.
 - The yes names the prices by a stamp (`lib/cart/seen-prices.ts`). `POST /api/cart/prices` asks for the quote again and refuses an old stamp with 409 `PRICES_CHANGED`. Only lower prices are saved without a question (`useSeenOnce`).
 - Every change of the cart calls `useCartReload().reload()`: the server works out the new bill, until then no old amount is shown and all buttons are locked.
-- "Continue" goes through `use-continue.ts`; the checkout (KAN-552) opens there.
-- For KAN-85: a real cart adapter needs `setQuantity` and `saveSeen` (`lib/cart/types.ts`). Test carts: `lib/cart/adapters/mock-carts.ts`, chosen by the cookie `qc_mock_cart`.
+- "Continue" goes through `use-continue.ts` (KAN-452). `POST /api/cart/checkout {toPayPaise}` lets the backend keep the bill for 10 minutes and answers `{quoteId, expiresAt}`. It refuses with 409 `PRICES_CHANGED` when the customer would pay more than the button said, and `CART_NOT_READY` when something can't be ordered any more; then the page loads again and says what it is.
+- **The checkout (KAN-558) opens in `openCheckout` with the `quoteId`.** It shows the bill of `GET /customer/v1/pricing/quotes/{id}` and sends the order with this id, never with amounts. 409 `PRICE_QUOTE_EXPIRED` means a new bill is needed: after 10 minutes, and after a guest logged in.
+- For KAN-85: a real cart adapter needs `setQuantity` and `saveSeen` (`lib/cart/types.ts`), and it must keep the price that `useAddToCart` gets (`pricePaise`) as the first `seenPricePaise`. Without it a price that changed before the first visit to the cart shows no notice. Test carts: `lib/cart/adapters/mock-carts.ts`, chosen by the cookie `qc_mock_cart`.
 
 ## Coupons in the cart (KAN-447)
 - `CartCoupon` (`features/coupons/components/cart-coupon.tsx`) is everything about coupons: the row, the sheet and the bar "taken off". It gets the coupon of the cart from the server (`loadCartPage`, `lib/cart/load.ts`) as one of five states: none, used, waiting, taken off, unknown.

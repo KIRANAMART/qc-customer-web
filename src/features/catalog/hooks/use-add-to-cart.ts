@@ -9,6 +9,8 @@ export interface CartItem {
   sizeId: string;
   /** Null = our own store sells it. */
   listingId: string | null;
+  /** The price on the button's card or page. The cart keeps it, so the customer hears when it changes. */
+  pricePaise: number;
 }
 
 /**

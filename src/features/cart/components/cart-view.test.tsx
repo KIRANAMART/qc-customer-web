@@ -19,10 +19,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => useAddress()
 }));
 
+const KEPT = { quoteId: '01kdhqvz0000000000000000aa', expiresAt: '2026-12-28T12:10:00+05:30' };
 const api = (answers: Parameters<typeof stubApi>[0] = {}) =>
   stubApi({
     'GET cart/coupons': jsonResponse(200, { coupons: [] }),
     'POST cart/prices': new Response(null, { status: 204 }),
+    'POST cart/checkout': jsonResponse(200, KEPT),
     'PATCH cart/lines/atta': new Response(null, { status: 204 }),
     ...answers
   });
@@ -49,11 +51,37 @@ afterEach(() => {
 });
 
 describe('the way on', () => {
-  it('shows the amount of the bill, and says that the checkout is not open yet', async () => {
-    api();
+  it('keeps the bill of the page, and says that the checkout is not open yet', async () => {
+    let answer = (_: Response) => {};
+    const calls = api({
+      'POST cart/checkout': () => new Promise<Response>((resolve) => (answer = resolve))
+    });
     show('usual');
     fireEvent.click(button('Continue, ₹332'));
+    expect(await screen.findByText('Please wait…')).toBeDisabled();
+    answer(jsonResponse(200, KEPT));
     expect(await screen.findByText('The checkout is not open yet.')).toBeInTheDocument();
+    expect(calls.filter(({ route }) => route.startsWith('POST'))).toEqual([
+      { route: 'POST cart/checkout', body: { toPayPaise: 33_200 } }
+    ]);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it.each(['PRICES_CHANGED', 'CART_NOT_READY'])('shows the new cart after %s', async (code) => {
+    api({ 'POST cart/checkout': jsonResponse(409, { code }) });
+    show('usual');
+    fireEvent.click(button('Continue, ₹332'));
+    expect(await screen.findByText(/^Your cart just changed/)).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(screen.queryByText('The checkout is not open yet.')).not.toBeInTheDocument();
+  });
+
+  it('stays in the cart when the bill could not be kept', async () => {
+    api({ 'POST cart/checkout': jsonResponse(502, { code: 'SERVER_ERROR' }) });
+    show('usual');
+    fireEvent.click(button('Continue, ₹332'));
+    expect(await screen.findByText(/^We couldn't open the checkout/)).toBeInTheDocument();
+    expect(button('Continue, ₹332')).toBeEnabled();
   });
 
   it('asks a visitor without a place for it first', () => {
@@ -113,7 +141,10 @@ describe('changed prices (PRC-W4.3)', () => {
     show('up');
     fireEvent.click(button('Accept and continue, ₹342'));
     expect(await screen.findByText('The checkout is not open yet.')).toBeInTheDocument();
-    expect(calls.filter(({ route }) => route === 'POST cart/prices')).toHaveLength(1);
+    expect(calls.map(({ route }) => route).filter((route) => route.startsWith('POST'))).toEqual([
+      'POST cart/prices',
+      'POST cart/checkout'
+    ]);
   });
 
   it('never goes on when the answer could not be saved', async () => {

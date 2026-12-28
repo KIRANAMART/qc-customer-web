@@ -5,7 +5,7 @@ import type { QuoteAdapter } from '../types';
 
 export function createLaravelQuotes(options: BackendOptions = {}): QuoteAdapter {
   return {
-    async quote({ items, couponCode, seenFees }, { point, accessToken }) {
+    async quote({ items, couponCode, seenFees, keepPrices = false }, { point, accessToken }) {
       const { data } = await callBackend(() =>
         backendClient(options).POST('/pricing/quotes', {
           // A guest sends no token.
@@ -19,7 +19,8 @@ export function createLaravelQuotes(options: BackendOptions = {}): QuoteAdapter 
               seen_price_paise: item.seenPricePaise
             })),
             coupon_code: couponCode,
-            seen_fees: seenFees
+            seen_fees: seenFees,
+            keep_prices: keepPrices
           }
         })
       );

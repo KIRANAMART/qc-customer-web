@@ -25,6 +25,15 @@ export interface QuoteRequest {
   items: QuoteItem[];
   couponCode: string | null;
   seenFees: FeeTable | null;
+  /** At the start of the checkout: the prices of this bill count for 10 minutes (`Quote.kept`). */
+  keepPrices?: boolean;
+}
+
+/** What the checkout and the order get instead of amounts: the backend knows the bill behind the id. */
+export interface KeptPrices {
+  quoteId: string;
+  /** ISO time. After it the checkout asks for new prices. */
+  expiresAt: string;
 }
 
 export interface QuoteContext {

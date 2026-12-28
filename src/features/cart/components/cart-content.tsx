@@ -24,10 +24,10 @@ export function CartContent({ lines, quote, coupon }: CartPage) {
   const loading = reloading || changing;
   const prices = usePriceAnswer(quote);
   const out = useTakeOut();
-  const goOn = useContinue();
+  const checkout = useContinue(quote);
   useReloadOnReturn(reload);
   useSeenOnce(quote);
-  const locked = loading || prices.busy || out.busy;
+  const locked = loading || prices.busy || out.busy || checkout.busy;
   const sellers = new Set(lines.map(({ sellerName }) => sellerName)).size;
 
   // The button that was tapped is gone after the change, so the focus goes to the items.
@@ -35,6 +35,10 @@ export function CartContent({ lines, quote, coupon }: CartPage) {
 
   async function takeOut(line: CartLineView | undefined) {
     if (line && (await out.takeOut(line))) toItems();
+  }
+
+  async function acceptAndContinue() {
+    if (await prices.answer('nothing')) await checkout.goOn();
   }
 
   return (
@@ -73,7 +77,7 @@ export function CartContent({ lines, quote, coupon }: CartPage) {
         <ContinueButton
           quote={quote}
           waiting={locked}
-          onContinue={() => void prices.answer('nothing').then((done) => done && goOn())}
+          onContinue={() => void acceptAndContinue()}
         />
       </div>
     </div>

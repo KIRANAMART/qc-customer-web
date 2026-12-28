@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCartPage } from '@/lib/cart/load';
 import { PATCH } from './lines/[line]/route';
+import { POST as CHECKOUT } from './checkout/route';
 import { POST } from './prices/route';
 
 const jar = new Map<string, string>();
@@ -51,6 +52,47 @@ describe('POST /api/cart/prices', () => {
   it('refuses other sites', async () => {
     const res = await POST(ask('POST', { stamp: 'x' }, 'https://evil.test'), undefined);
     expect(res.status).toBe(403);
+  });
+});
+
+describe('POST /api/cart/checkout', () => {
+  const start = (toPayPaise: unknown, origin?: string) =>
+    CHECKOUT(ask('POST', { toPayPaise }, origin), undefined);
+
+  it('keeps the bill of the page and answers its id', async () => {
+    const res = await start(33_200);
+    expect(res.status).toBe(200);
+    const kept = await res.json();
+    expect(kept.quoteId).toBe('mock-quote');
+    expect(Date.parse(kept.expiresAt)).toBeGreaterThan(Date.now());
+  });
+
+  it('counts the coupon of the cart, also one that ended after the page was loaded', async () => {
+    jar.set('qc_cust_coupon', 'FRESH20');
+    expect((await start(26_700)).status).toBe(200);
+    jar.set('qc_cust_coupon', 'DIWALI25');
+    const res = await start(26_700);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'PRICES_CHANGED' });
+  });
+
+  it('refuses prices that went up without a yes, and goes on with lower ones', async () => {
+    jar.set('qc_mock_cart', 'up');
+    // Even when the amount is right: nobody said yes to it.
+    expect(await (await start(34_200)).json()).toMatchObject({ code: 'PRICES_CHANGED' });
+    jar.set('qc_mock_cart', 'down');
+    expect((await start(33_200)).status).toBe(200);
+  });
+
+  it('refuses a cart that nobody can order, an empty one, wrong bodies and other sites', async () => {
+    for (const cart of ['sold-out', 'empty']) {
+      jar.set('qc_mock_cart', cart);
+      const res = await start(33_200);
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ code: 'CART_NOT_READY' });
+    }
+    expect((await start('332')).status).toBe(422);
+    expect((await start(33_200, 'https://evil.test')).status).toBe(403);
   });
 });
 

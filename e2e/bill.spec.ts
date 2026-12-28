@@ -48,6 +48,24 @@ test('the bill of a small cart, its fees explained, and a coupon in it', async (
   await expect(bill).toContainText('Coupon FRESH20- ₹65.00');
   await expect(bill).toContainText('You save ₹94.00₹29.00 off MRP and ₹65.00 with FRESH20');
   await expect(button(page, 'Continue, ₹267')).toBeVisible();
+
+  // The bill is kept for the checkout, which gets its id.
+  const kept = page.waitForResponse((res) => res.url().endsWith('/api/cart/checkout'));
+  await button(page, 'Continue, ₹267').click();
+  expect(await (await kept).json()).toMatchObject({ quoteId: 'mock-quote' });
+  await expect(page.getByText('The checkout is not open yet.')).toBeVisible();
+});
+
+test('a price that went up while the cart was open stops "Continue"', async ({ page }) => {
+  await openCart(page, 'usual');
+  await cookie(page, 'qc_mock_cart', 'up');
+  await button(page, 'Continue, ₹332').click();
+  await expect(page.getByText(/^Your cart just changed/)).toBeVisible();
+  await expect(page.getByRole('alert', { name: 'Changed prices' })).toContainText(
+    '1 price went up'
+  );
+  await button(page, 'Accept and continue, ₹342').click();
+  await expect(page.getByText('The checkout is not open yet.')).toBeVisible();
 });
 
 test('a higher price needs a yes, and is not asked again', async ({ page }) => {

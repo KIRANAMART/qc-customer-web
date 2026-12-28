@@ -17,7 +17,8 @@ export function BuyButton({ size, offer }: { size: SizeWithSellers; offer: Offer
       </Button>
     );
   }
-  if (!offer.price) {
+  const { price } = offer;
+  if (!price) {
     return (
       <Button type='button' variant='outline' className='bg-muted h-12 w-full' disabled>
         No price right now
@@ -33,7 +34,9 @@ export function BuyButton({ size, offer }: { size: SizeWithSellers; offer: Offer
     <Button
       type='button'
       className='h-12 w-full font-bold'
-      onClick={() => add({ sizeId: size.id, listingId: offer.listing_id })}
+      onClick={() =>
+        add({ sizeId: size.id, listingId: offer.listing_id, pricePaise: price.price_paise })
+      }
     >
       {text}
     </Button>

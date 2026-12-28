@@ -7,7 +7,8 @@ import type { Cart } from './types';
 export async function quoteCart(
   cart: Cart,
   couponCode: string | null,
-  context: QuoteContext
+  context: QuoteContext,
+  { keepPrices = false } = {}
 ): Promise<Quote> {
   const ask = (code: string | null) =>
     getQuotes().quote(
@@ -19,7 +20,8 @@ export async function quoteCart(
           seenPricePaise
         })),
         couponCode: code,
-        seenFees: cart.seenFees
+        seenFees: cart.seenFees,
+        keepPrices
       },
       context
     );

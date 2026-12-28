@@ -14,6 +14,8 @@ export type ApiErrorCode =
   | 'COUPON_TOO_MANY_TRIES'
   /** The customer said yes to prices that are not the ones of now (KAN-448). */
   | 'PRICES_CHANGED'
+  /** An item is sold out, or the store closed, since the page was loaded (KAN-452). */
+  | 'CART_NOT_READY'
   /** No place search in this environment, or the provider failed. */
   | 'PLACES_UNAVAILABLE'
   /** Network failure, 5xx or an answer we do not know. */
@@ -29,6 +31,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   PLACE_ALREADY_SERVED: 409,
   COUPON_TOO_MANY_TRIES: 429,
   PRICES_CHANGED: 409,
+  CART_NOT_READY: 409,
   PLACES_UNAVAILABLE: 503,
   SERVER_ERROR: 502
 };
