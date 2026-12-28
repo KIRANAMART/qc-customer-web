@@ -8,6 +8,11 @@ const whole = new Intl.NumberFormat('en-IN');
 
 type Texts = Record<CouponProblem['code'], (code: string, p: CouponProblem) => string>;
 
+const allPlaced = (limit: number) =>
+  limit === 1
+    ? 'The only order with it is placed.'
+    : `All ${whole.format(limit)} orders with it are placed.`;
+
 const gone = (code: string) => `${code} is not available any more.`;
 
 /** After a code was typed, or "Use" was tapped. */
@@ -19,8 +24,7 @@ const REFUSED = {
   COUPON_EXPIRED: (code, { ends_at: at }) =>
     at ? `${code} ended on ${endText(at)}.` : `${code} has ended.`,
   COUPON_NOT_HERE: (code) => `${code} doesn't work for this address. It is for some areas only.`,
-  COUPON_USED_UP: (code, { limit }) =>
-    `${code} is used up.${limit ? ` All ${whole.format(limit)} orders with it are placed.` : ''}`,
+  COUPON_USED_UP: (code, { limit }) => `${code} is used up.${limit ? ` ${allPlaced(limit)}` : ''}`,
   COUPON_ALREADY_USED: (code, { limit }) =>
     `You have used ${code} already.${limit ? ` It works ${timesText(limit)} for each customer.` : ''}`,
   COUPON_MIN_ORDER: (code, { missing_paise: missing, min_order_paise: min }) =>

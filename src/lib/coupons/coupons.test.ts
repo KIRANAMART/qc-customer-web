@@ -81,6 +81,20 @@ describe('one text for each reason', () => {
     expect(refusedText(code, problem!)).toBe(text);
   });
 
+  it('says it right for a coupon of only one order', () => {
+    const problem = {
+      code: 'COUPON_USED_UP' as const,
+      limit: 1,
+      starts_at: null,
+      ends_at: null,
+      min_order_paise: null,
+      missing_paise: null
+    };
+    expect(refusedText('ONE50', problem)).toBe(
+      'ONE50 is used up. The only order with it is placed.'
+    );
+  });
+
   it('says how long to wait, and what to do without a connection', () => {
     expect(failedText({ code: 'COUPON_TOO_MANY_TRIES', retryAfter: 541 })).toBe(
       'Too many wrong codes. Try again in 10 minutes. You can still use a coupon from the list.'
