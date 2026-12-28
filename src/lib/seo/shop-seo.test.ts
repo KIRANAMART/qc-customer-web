@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getSiteConfig } from '@/config/site';
-import { mockShop } from '@/lib/shop/adapters/mock';
+import { pricedShop, shopWithoutPrices } from '@/test/priced-shop';
 import { parseListQuery } from '@/lib/shop/list-query';
 import { jsonLdText } from './json-ld';
 import { breadcrumbData, productData } from './shop-data';
@@ -10,7 +10,7 @@ const site = getSiteConfig({ SITE_URL: 'https://shop.example.test', SITE_INDEXIN
 
 async function category(slug: string, text = '') {
   const query = parseListQuery(new URLSearchParams(text));
-  return categoryMetadata(site, await mockShop.category(slug, query, null), query);
+  return categoryMetadata(site, await pricedShop.category(slug, query, null), query);
 }
 
 describe('category metadata', () => {
@@ -43,7 +43,7 @@ describe('category metadata', () => {
 
 describe('product metadata', () => {
   it('has size, price and picture, and an address without choices', async () => {
-    const meta = productMetadata(site, await mockShop.product('PR-000001', null));
+    const meta = productMetadata(site, await pricedShop.product('PR-000001', null));
     expect(meta).toMatchObject({
       title: 'Sunrise Chakki Atta 1 kg, price',
       alternates: {
@@ -55,7 +55,7 @@ describe('product metadata', () => {
   });
 
   it('cuts a long description at a word', async () => {
-    const product = await mockShop.product('PR-000001', null);
+    const product = await pricedShop.product('PR-000001', null);
     const { description } = productMetadata(site, {
       ...product,
       description: 'Stone ground wheat. '.repeat(20)
@@ -67,7 +67,7 @@ describe('product metadata', () => {
 
 describe('structured data', () => {
   it('has one offer per size with price and stock', async () => {
-    const data = productData(site.url, await mockShop.product('PR-000001', null));
+    const data = productData(site.url, await pricedShop.product('PR-000001', null));
     expect(data).toMatchObject({
       '@type': 'Product',
       sku: 'PR-000001',
@@ -80,8 +80,15 @@ describe('structured data', () => {
     });
   });
 
+  it('names no price that could not be loaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const product = await shopWithoutPrices.product('PR-000001', null);
+    expect(productData(site.url, product)).not.toHaveProperty('offers');
+    expect(productMetadata(site, product).description).not.toContain('₹');
+  });
+
   it('names no price where the product is not sold', async () => {
-    expect(productData(site.url, await mockShop.product('PR-000051', null))).not.toHaveProperty(
+    expect(productData(site.url, await pricedShop.product('PR-000051', null))).not.toHaveProperty(
       'offers'
     );
   });

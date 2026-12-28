@@ -4,7 +4,7 @@
 // sitemap answers with what we have.
 import { isApiError } from '@/lib/api/errors';
 import { NO_FILTERS } from './list-query';
-import type { ShopAdapter } from './types';
+import type { CatalogAdapter } from './types';
 
 const HOUR = 3_600_000;
 const RETRY_AFTER_FAILURE = 5 * 60_000;
@@ -29,7 +29,7 @@ export class SitemapReader {
   private reading: Promise<void> | null = null;
 
   constructor(
-    private readonly shop: () => Pick<ShopAdapter, 'categories' | 'category'>,
+    private readonly shop: () => Pick<CatalogAdapter, 'categories' | 'category'>,
     private readonly wait: (ms: number) => Promise<void> = sleep
   ) {}
 

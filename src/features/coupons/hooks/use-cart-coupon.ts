@@ -1,8 +1,7 @@
 'use client';
 
 import { toast } from '@kiranamart/ui-web';
-import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useCartReload } from '@/features/cart/hooks/cart-reload';
 import { ApiError } from '@/lib/api/errors';
 import { failedText, refusedText } from '@/lib/coupons/problem-text';
 import { rupees } from '@/lib/shop/money';
@@ -20,15 +19,13 @@ export interface Refusal {
  * is loaded again, and until it is there `changing` says for which code.
  */
 export function useCartCoupon(beforeReload: () => Promise<void>) {
-  const router = useRouter();
+  const { reloading, coupon, reload: reloadCart } = useCartReload();
   const apply = useApplyCoupon();
   const remove = useRemoveCoupon();
-  const [changing, setChanging] = useState<string | null>(null);
-  const [reloading, startReload] = useTransition();
 
-  async function reload() {
+  async function reload(code?: string) {
     await beforeReload();
-    startReload(() => router.refresh());
+    reloadCart(code);
   }
 
   /** Null = it is used. */
@@ -38,9 +35,8 @@ export function useCartCoupon(beforeReload: () => Promise<void>) {
       if (answer.problem) {
         return { text: refusedText(answer.code, answer.problem), blocked: false };
       }
-      setChanging(answer.code);
       toast.success(`${answer.code} is used. You save ${rupees(answer.savingPaise)}.`);
-      await reload();
+      await reload(answer.code);
       return null;
     } catch (error) {
       const known = error instanceof ApiError ? error : {};
@@ -58,7 +54,6 @@ export function useCartCoupon(beforeReload: () => Promise<void>) {
       toast.error(`${code} could not be removed. Look at your connection and try again.`);
       return;
     }
-    setChanging(null);
     toast(`${code} is removed.`, {
       action: {
         label: 'Undo',
@@ -75,7 +70,7 @@ export function useCartCoupon(beforeReload: () => Promise<void>) {
     applyCode,
     takeOff,
     /** The code that is being used right now, until the page shows it. */
-    changing: reloading ? changing : null,
+    changing: coupon,
     /** All buttons are locked while one coupon is checked or taken off. */
     busyWith: apply.isPending ? apply.variables : null,
     busy: apply.isPending || remove.isPending || reloading

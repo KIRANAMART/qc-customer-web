@@ -20,7 +20,12 @@ import { CATEGORIES, PRODUCTS, type MockProduct } from '@/lib/shop/adapters/mock
 import { countFilters } from '@/lib/shop/list-query';
 import { shownSize } from '@/lib/shop/product';
 import type { ShopFilters, ShopPlace } from '@/lib/shop/types';
-import type { MoreProducts, SearchAdapter, SearchDetails, SuggestedProduct } from '../types';
+import type {
+  CatalogMoreProducts,
+  CatalogSearchAdapter,
+  CatalogSearchDetails,
+  SuggestedProduct
+} from '../types';
 
 const PER_PAGE = 24;
 const HINDI: Record<string, string> = {
@@ -82,11 +87,11 @@ function categoriesOf(items: Item[], filters: ShopFilters) {
 }
 
 function moreFor(
-  reason: MoreProducts['reason'],
+  reason: CatalogMoreProducts['reason'],
   like: MockProduct,
   place: ShopPlace,
   without: Item[]
-): MoreProducts | null {
+): CatalogMoreProducts | null {
   const path = pathTo(like.category);
   if (path[0]?.slug === 'basic-medicines') return null;
   const shown = new Set(without.map((item) => item.source));
@@ -108,7 +113,7 @@ function failFor(text: string) {
   if (words === 'too many') throw new ApiError('RATE_LIMITED', { retryAfter: 20 });
 }
 
-export const mockSearch: SearchAdapter = {
+export const mockSearch: CatalogSearchAdapter = {
   async search(text, { sort, page, filters }, point, perPage = PER_PAGE) {
     failFor(text);
     const place = mockPlace(point);
@@ -116,7 +121,7 @@ export const mockSearch: SearchAdapter = {
     const { words: typed, size } = readSize(text);
     let words = typed;
     let items = find(range, words);
-    let outcome: SearchDetails['outcome'] = 'found';
+    let outcome: CatalogSearchDetails['outcome'] = 'found';
     let near: string[] = [];
     const elsewhere = find(
       PRODUCTS.map((source) => ({ source })),
@@ -137,7 +142,7 @@ export const mockSearch: SearchAdapter = {
     const menu = { ...menuOf(items, filters), category: categoriesOf(items, filters) };
     const plain = page === 1 && countFilters(filters) === 0;
     const first = items[0];
-    let more: MoreProducts | null = null;
+    let more: CatalogMoreProducts | null = null;
     if (plain && outcome === 'not_sold_here' && elsewhere)
       more = moreFor('similar', elsewhere, place, []);
     else if (plain && first && !first.shown.in_stock)

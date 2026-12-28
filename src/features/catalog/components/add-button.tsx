@@ -2,6 +2,7 @@
 
 import { Button } from '@kiranamart/ui-web';
 import { useState } from 'react';
+import type { OfferPrice } from '@/lib/prices/types';
 import { shownSize, sizeText } from '@/lib/shop/product';
 import type { ShopProduct, ShopSize } from '@/lib/shop/types';
 import { useAddToCart } from '../hooks/use-add-to-cart';
@@ -9,10 +10,19 @@ import { SizeSheet } from './size-sheet';
 
 const LOOK = 'text-primary border-primary h-11 w-full font-bold sm:h-10';
 
-/** Adds one size, or says that it is sold out. */
-export function AddSizeButton({ size, name }: { size: ShopSize; name: string }) {
+/** Adds one size, or says that it is sold out or has no price. */
+export function AddSizeButton({
+  size,
+  price,
+  name
+}: {
+  size: ShopSize;
+  price: OfferPrice | null;
+  name: string;
+}) {
   const add = useAddToCart();
-  if (!size.in_stock) return <OutOfStock name={name} />;
+  if (!size.in_stock) return <NotNow why='Out of stock' name={name} />;
+  if (!price) return <NotNow why='No price now' name={name} />;
   return (
     <Button
       type='button'
@@ -29,9 +39,16 @@ export function AddSizeButton({ size, name }: { size: ShopSize; name: string }) 
 export function AddButton({ product }: { product: ShopProduct }) {
   const [choosing, setChoosing] = useState(false);
   const size = shownSize(product);
-  if (!size || !product.in_stock) return <OutOfStock name={product.name} />;
+  if (!size || !product.in_stock) return <NotNow why='Out of stock' name={product.name} />;
+  if (!size.seller.price) return <NotNow why='No price now' name={product.name} />;
   if (product.sizes.length === 1) {
-    return <AddSizeButton size={size} name={`${product.name}, ${sizeText(size)}`} />;
+    return (
+      <AddSizeButton
+        size={size}
+        price={size.seller.price}
+        name={`${product.name}, ${sizeText(size)}`}
+      />
+    );
   }
   return (
     <>
@@ -49,10 +66,11 @@ export function AddButton({ product }: { product: ShopProduct }) {
   );
 }
 
-function OutOfStock({ name }: { name: string }) {
+function NotNow({ why, name }: { why: string; name: string }) {
   return (
     <Button type='button' variant='outline' className='bg-muted h-11 w-full sm:h-10' disabled>
-      Out of stock<span className='sr-only'>: {name}</span>
+      {why}
+      <span className='sr-only'>: {name}</span>
     </Button>
   );
 }

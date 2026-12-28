@@ -33,7 +33,11 @@ export function CouponSheet({
 
 /** A coupon that was used by its code is not in the list, but has to be there to take it off. */
 function withUsed(coupons: CartCoupon[], used: CouponInCart): CartCoupon[] {
-  if (used.kind !== 'used' || coupons.some(({ coupon }) => coupon.code === used.code)) {
+  if (
+    used.kind !== 'used' ||
+    !used.coupon ||
+    coupons.some(({ coupon }) => coupon.code === used.code)
+  ) {
     return coupons;
   }
   const { coupon, savingPaise: saving_paise } = used;

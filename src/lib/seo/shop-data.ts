@@ -26,6 +26,9 @@ export function breadcrumbData(siteUrl: string, path: { name: string; slug: stri
  */
 export function productData(siteUrl: string, product: ProductPage) {
   const url = `${siteUrl}${productPath(product.slug)}`;
+  const offers = product.sizes.flatMap(({ seller: { price }, ...size }) =>
+    price ? [{ size, price }] : []
+  );
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -40,13 +43,13 @@ export function productData(siteUrl: string, product: ProductPage) {
     ...(product.category_path.length > 0
       ? { category: product.category_path.map(({ name }) => name).join(' > ') }
       : {}),
-    ...(product.sizes.length > 0
+    ...(offers.length > 0
       ? {
-          offers: product.sizes.map((size) => ({
+          offers: offers.map(({ size, price }) => ({
             '@type': 'Offer',
             name: `${product.name}, ${sizeText(size)}`,
             url: `${url}?size=${sizeSlug(size)}`,
-            price: (size.seller.price_paise / 100).toFixed(2),
+            price: (price.price_paise / 100).toFixed(2),
             priceCurrency: 'INR',
             itemCondition: 'https://schema.org/NewCondition',
             availability: `https://schema.org/${size.in_stock ? 'InStock' : 'OutOfStock'}`

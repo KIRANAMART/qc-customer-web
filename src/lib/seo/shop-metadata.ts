@@ -42,7 +42,7 @@ export function searchMetadata(site: SiteConfig, words: string): Metadata {
 export function productMetadata(site: SiteConfig, product: ProductPage): Metadata {
   const size = shownSize(product);
   const name = size ? `${product.name} ${sizeText(size)}` : product.name;
-  const price = size ? ` for ${rupees(size.seller.price_paise)}` : '';
+  const price = size?.seller.price ? ` for ${rupees(size.seller.price.price_paise)}` : '';
   const about = product.description?.replace(/\s+/g, ' ').trim();
   return buildMetadata(site, {
     title: size ? `${name}, price` : name,

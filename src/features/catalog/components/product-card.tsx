@@ -1,4 +1,6 @@
 import { cn } from '@kiranamart/ui-web';
+import type { OfferPrice } from '@/lib/prices/types';
+import { rupees } from '@/lib/shop/money';
 import { productPath } from '@/lib/shop/paths';
 import { shownSize, sizeText, vendorLine } from '@/lib/shop/product';
 import type { ShopProduct } from '@/lib/shop/types';
@@ -12,6 +14,7 @@ import { ShopImage } from './shop-image';
 /** One product in a row, a list or search results. Shows one size; the others are behind Add. */
 export function ProductCard({ product, sizes }: { product: ShopProduct; sizes: string }) {
   const size = shownSize(product);
+  const price = size?.seller.price ?? null;
   const vendor = vendorLine(product);
   const href = productPath(product.slug);
   const to = {
@@ -28,9 +31,9 @@ export function ProductCard({ product, sizes }: { product: ShopProduct; sizes: s
           decorative
           className={cn('w-full', !product.in_stock && 'opacity-50')}
         />
-        {product.in_stock && size && (
+        {product.in_stock && price && (
           <DiscountBadge
-            percent={size.seller.off_percent}
+            percent={price.off_percent}
             className='absolute top-0 left-0 rounded-tr-none rounded-bl-none'
           />
         )}
@@ -50,9 +53,19 @@ export function ProductCard({ product, sizes }: { product: ShopProduct; sizes: s
       {size && <p className='text-muted-foreground text-xs'>{sizeText(size)}</p>}
       {vendor && <p className='text-xs font-medium'>{vendor}</p>}
       <div className='mt-auto flex flex-col gap-2 pt-1'>
-        {size && <Price paise={size.seller.price_paise} mrpPaise={size.mrp_paise} />}
+        {size && <CardPrice price={price} inStock={product.in_stock} />}
         <AddButton product={product} />
       </div>
     </article>
+  );
+}
+
+/** Sold out: only the price. Not loaded: we say so, and never show an old one. */
+function CardPrice({ price, inStock }: { price: OfferPrice | null; inStock: boolean }) {
+  if (price && inStock) return <Price price={price} />;
+  return (
+    <span className='text-muted-foreground text-sm'>
+      {price ? rupees(price.price_paise) : 'Price could not be loaded'}
+    </span>
   );
 }

@@ -27,12 +27,18 @@ export interface CouponAdapter {
   check(code: string, context: CouponContext): Promise<CouponCheck>;
 }
 
-/** The coupon the cart keeps, as the server sees it now. */
+/** The coupon the cart keeps, as the server sees it now. `coupon` is null when only its details failed. */
 export type CouponInCart =
   | { kind: 'none' }
-  | { kind: 'used'; code: string; coupon: ShopCoupon; savingPaise: number }
+  | { kind: 'used'; code: string; coupon: ShopCoupon | null; savingPaise: number }
   /** Only the cart is too small: the coupon waits and comes back by itself. */
-  | { kind: 'waiting'; code: string; coupon: ShopCoupon; missingPaise: number }
+  | {
+      kind: 'waiting';
+      code: string;
+      coupon: ShopCoupon | null;
+      missingPaise: number;
+      minOrderPaise: number;
+    }
   /** It can't be used any more. Said once, then the cart forgets it. */
   | { kind: 'taken_off'; code: string; problem: CouponProblem }
   /** The check failed. The coupon stays in the cart. */

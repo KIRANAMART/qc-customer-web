@@ -72,7 +72,7 @@ export function ProductView({ product }: { product: ProductPage }) {
               {size && offer && (
                 <>
                   <SizePicker sizes={product.sizes} chosen={size} onChoose={chooseSize} />
-                  <PriceBlock offer={offer} mrpPaise={size.mrp_paise} />
+                  <PriceBlock offer={offer} />
                   <div className='hidden sm:block'>
                     <BuyButton size={size} offer={offer} />
                   </div>

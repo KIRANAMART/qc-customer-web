@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockShop } from '@/lib/shop/adapters/mock';
+import { pricedShop } from '@/test/priced-shop';
 import { NO_FILTERS } from '@/lib/shop/list-query';
 import { stubApi } from '@/test/api-server';
 import { locationState } from '@/test/location';
@@ -17,7 +17,7 @@ const SLUG = 'dairy-bread-and-eggs';
 
 async function show(answers: Parameters<typeof stubApi>[0]) {
   stubApi(answers);
-  const { details: _details, ...first } = await mockShop.category(SLUG, query, null);
+  const { details: _details, ...first } = await pricedShop.category(SLUG, query, null);
   renderWithQuery(
     <ProductFeed
       path={`/category/${SLUG}`}
@@ -31,7 +31,7 @@ async function show(answers: Parameters<typeof stubApi>[0]) {
 
 describe('ProductFeed', () => {
   it('"Show more" is a link to the next page and adds its products here', async () => {
-    const second = await mockShop.category(SLUG, { ...query, page: 2 }, null);
+    const second = await pricedShop.category(SLUG, { ...query, page: 2 }, null);
     await show({ [`GET shop/categories/${SLUG}/products?page=2`]: jsonResponse(200, second) });
     expect(screen.getByText('Showing 24 of 26')).toBeInTheDocument();
     const more = screen.getByRole('link', { name: 'Show more' });

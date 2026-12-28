@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockSearch } from '@/lib/search/adapters/mock';
+import { pricedSearch } from '@/test/priced-shop';
 import { recentSearches } from '@/lib/search/recent-searches';
 import { parseListQuery } from '@/lib/shop/list-query';
 import { locationState } from '@/test/location';
@@ -20,7 +20,7 @@ const extras = { popular: ['milk'], categories: [] };
 
 async function show(words: string, address = '') {
   const query = parseListQuery(new URLSearchParams(address));
-  const answer = await mockSearch.search(words, query, null);
+  const answer = await pricedSearch.search(words, query, null);
   renderWithQuery(
     <SearchView
       words={words}

@@ -17,6 +17,13 @@ export function BuyButton({ size, offer }: { size: SizeWithSellers; offer: Offer
       </Button>
     );
   }
+  if (!offer.price) {
+    return (
+      <Button type='button' variant='outline' className='bg-muted h-12 w-full' disabled>
+        No price right now
+      </Button>
+    );
+  }
   const text = !location
     ? 'Set location to add'
     : hasStore(location.delivery)

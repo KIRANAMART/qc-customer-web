@@ -1,9 +1,9 @@
 // Product search from qc-backend (KAN-373), rules in its docs/search.md.
 import { backendClient, callBackend, type BackendOptions } from '@/lib/api/call-backend';
 import { at, filterParams, some } from '@/lib/shop/adapters/backend-params';
-import type { SearchAdapter } from '../types';
+import type { CatalogSearchAdapter } from '../types';
 
-export function createLaravelSearch(options: BackendOptions = {}): SearchAdapter {
+export function createLaravelSearch(options: BackendOptions = {}): CatalogSearchAdapter {
   const client = () => backendClient(options);
   return {
     async search(q, { sort, page, filters }, point, perPage) {

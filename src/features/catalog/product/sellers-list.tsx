@@ -1,8 +1,9 @@
 import { Button, cn } from '@kiranamart/ui-web';
 import { SheetHeading } from '@/components/responsive-sheet';
-import { rupees } from '@/lib/shop/money';
+import type { OfferPrice } from '@/lib/prices/types';
 import { MIN_OFFER_PERCENT, sellerKey, sellerName, sizeText } from '@/lib/shop/product';
 import type { Offer, ShopPlace, SizeWithSellers } from '@/lib/shop/types';
+import { Price } from '../components/price';
 import { broughtBy } from './offer-text';
 import { useDeliveryText } from './use-delivery-text';
 
@@ -48,12 +49,11 @@ export function SellersList({
                 <p className='text-muted-foreground'>
                   {deliveryText(offer)}, {broughtBy(offer)}
                 </p>
-                <p>
-                  <strong>{rupees(offer.price_paise)}</strong>
-                  {offer.off_percent >= MIN_OFFER_PERCENT && (
-                    <span className='text-muted-foreground'> {offer.off_percent}% off</span>
-                  )}
-                </p>
+                {offer.price ? (
+                  <SellerPrice price={offer.price} />
+                ) : (
+                  <p className='text-muted-foreground'>Price could not be loaded</p>
+                )}
               </div>
               <Button
                 type='button'
@@ -71,6 +71,19 @@ export function SellersList({
       <p className='text-muted-foreground text-xs'>
         Fastest first, then cheapest. Items from different sellers arrive separately.
       </p>
+    </>
+  );
+}
+
+/** Each seller has its own lowest price. */
+function SellerPrice({ price }: { price: OfferPrice }) {
+  const off = price.off_percent;
+  return (
+    <>
+      <Price price={price} className='pt-0.5' />
+      {off !== null && off >= MIN_OFFER_PERCENT && (
+        <p className='text-muted-foreground'>{off}% off MRP</p>
+      )}
     </>
   );
 }

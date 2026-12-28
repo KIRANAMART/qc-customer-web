@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 import { readRoute } from '@/lib/api/json-route';
 import { ApiError } from '@/lib/api/errors';
 import { getChosenLocation } from '@/lib/location/current-location';
-import { getShop } from '@/lib/shop/adapters';
+import { getCatalog, getShop } from '@/lib/shop/adapters';
 import { parseListQuery, withoutCategory } from '@/lib/shop/list-query';
 import { isSlug } from '@/lib/shop/paths';
 import type { ProductListPage } from '@/lib/shop/types';
@@ -19,9 +19,11 @@ export const GET = readRoute(
     const query = withoutCategory(parseListQuery(req.nextUrl.searchParams));
     const countOnly = req.nextUrl.searchParams.get('count') === '1';
     const point = (await getChosenLocation())?.point ?? null;
-    const answer = await getShop().category(slug, query, point, countOnly ? 1 : undefined);
+    const answer = countOnly
+      ? { ...(await getCatalog().category(slug, query, point, 1)), products: [] }
+      : await getShop().category(slug, query, point);
     return {
-      products: countOnly ? [] : answer.products,
+      products: answer.products,
       page: answer.page,
       lastPage: answer.lastPage,
       total: answer.total,

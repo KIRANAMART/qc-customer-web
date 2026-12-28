@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
+import { useCartReload } from '@/features/cart/hooks/cart-reload';
 import type { CouponInCart } from '@/lib/coupons/types';
 import { useCouponList } from '../api/use-coupon-list';
 import { useCartCoupon } from '../hooks/use-cart-coupon';
@@ -17,9 +17,9 @@ export function CartCoupon({
   itemTotalPaise
 }: {
   coupon: CouponInCart;
-  itemTotalPaise: number;
+  itemTotalPaise: number | null;
 }) {
-  const router = useRouter();
+  const { reload } = useCartReload();
   const box = useRef<HTMLElement>(null);
   const sheet = useCouponSheet();
   const list = useCouponList(itemTotalPaise);
@@ -53,7 +53,7 @@ export function CartCoupon({
         busy={cart.busy}
         onOpen={sheet.open}
         onRemove={(code) => void cart.takeOff(code)}
-        onRetry={() => router.refresh()}
+        onRetry={() => reload()}
       />
       <CouponSheet
         open={sheet.isOpen}

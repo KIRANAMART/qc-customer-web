@@ -1,36 +1,68 @@
-// Carts of the wireframe PRC-W3.4 for local work and Playwright. The cookie `qc_mock_cart` picks one:
-// nothing = ₹327, "small" = ₹174 (less than FRESH20 needs), "empty".
+// Mock cart: one of the carts in mock-carts.ts, with what the customer did to it in a second cookie.
+// Another cart in `qc_mock_cart` starts anew.
 import { cookies } from 'next/headers';
-import type { Cart, CartAdapter, CartLine } from '../types';
+import { ApiError } from '@/lib/api/errors';
+import type { FeeTable } from '@/lib/bill/types';
+import type { CartAdapter, CartLine } from '../types';
+import { cartNamed, FEES, GOODS, mockCartName, type GoodId, type MockCartName } from './mock-carts';
 
-export const MOCK_CART_COOKIE = 'qc_mock_cart';
+const STATE_COOKIE = 'qc_mock_cart_state';
 
-const line = (id: string, name: string, size: string, rupees: number, quantity: number) => ({
-  id,
-  name,
-  size,
-  quantity,
-  totalPaise: rupees * quantity * 100
-});
+interface State {
+  cart: MockCartName;
+  quantities: Record<string, number>;
+  prices: Record<string, number>;
+  fees: FeeTable | null;
+}
 
-const ATTA = line('atta', 'Sunrise Chakki Atta', '5 kg', 219, 1);
-const BREAD = line('bread', 'Whole Wheat Bread', '400 g', 52, 1);
-const MILK = line('milk', 'Toned Milk', '500 ml', 28, 2);
-const EGGS = line('eggs', 'Farm Eggs', '6 pieces', 66, 1);
+async function load(): Promise<State> {
+  const cart = await mockCartName();
+  const kept = (await cookies()).get(STATE_COOKIE)?.value;
+  const state = kept ? (JSON.parse(kept) as State) : null;
+  return state?.cart === cart ? state : { cart, quantities: {}, prices: {}, fees: null };
+}
 
-const CARTS: Record<string, CartLine[]> = {
-  small: [BREAD, MILK, EGGS],
-  empty: []
-};
-
-const cartOf = (lines: CartLine[]): Cart => ({
-  lines,
-  itemTotalPaise: lines.reduce((sum, { totalPaise }) => sum + totalPaise, 0)
-});
+async function save(state: State): Promise<void> {
+  (await cookies()).set(STATE_COOKIE, JSON.stringify(state), {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/'
+  });
+}
 
 export const mockCart: CartAdapter = {
   async current() {
-    const which = (await cookies()).get(MOCK_CART_COOKIE)?.value ?? '';
-    return cartOf(CARTS[which] ?? [ATTA, BREAD, MILK]);
+    const state = await load();
+    const cart = cartNamed(state.cart);
+    const lines = (Object.entries(cart.items) as [GoodId, number][]).flatMap(
+      ([id, usual]): CartLine[] => {
+        const quantity = state.quantities[id] ?? usual;
+        if (quantity === 0) return [];
+        const { name, size, pricePaise, seller } = GOODS[id];
+        return [
+          {
+            id,
+            packSizeId: id,
+            listingId: seller?.listingId ?? null,
+            name,
+            size,
+            sellerName: seller?.name ?? null,
+            quantity,
+            seenPricePaise: state.prices[id] ?? pricePaise
+          }
+        ];
+      }
+    );
+    return { lines, seenFees: state.fees ?? cart.seenFees ?? cart.fees ?? FEES };
+  },
+  async setQuantity(lineId, quantity) {
+    const state = await load();
+    if (!Object.hasOwn(cartNamed(state.cart).items, lineId)) throw new ApiError('NOT_FOUND');
+    await save({ ...state, quantities: { ...state.quantities, [lineId]: quantity } });
+  },
+  async saveSeen({ prices, fees }) {
+    const state = await load();
+    await save({ ...state, prices: { ...state.prices, ...prices }, fees });
   }
 };

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockShop } from '@/lib/shop/adapters/mock';
 import { INDIRANAGAR, locationState } from '@/test/location';
+import { pricedShop, shopWithoutPrices } from '@/test/priced-shop';
 import { renderWithQuery } from '@/test/render-with-query';
 import { offerDelivery } from './offer-text';
 import { ProductView } from './product-view';
@@ -9,9 +9,10 @@ import { ProductView } from './product-view';
 vi.mock('@/features/location/components/location-provider', () => ({
   useLocation: () => locationState
 }));
+const refresh = vi.hoisted(() => vi.fn());
 let search = '';
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh }),
   useSearchParams: () => new URLSearchParams(search)
 }));
 beforeEach(() => {
@@ -20,8 +21,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const show = async (number: string) =>
-  renderWithQuery(<ProductView product={await mockShop.product(number, INDIRANAGAR.point)} />);
+const show = async (number: string, shop = pricedShop) =>
+  renderWithQuery(<ProductView product={await shop.product(number, INDIRANAGAR.point)} />);
 const heading = () => screen.getByRole('heading', { level: 1 });
 
 describe('ProductView', () => {
@@ -94,9 +95,61 @@ describe('ProductView', () => {
   });
 });
 
+describe('price block (PRC-W4.1)', () => {
+  const price = () => within(screen.getByRole('region', { name: 'Price' }));
+
+  it('a lowered price: MRP, % off and the lowest price before, explained with its days', async () => {
+    search = 'size=5-kg';
+    await show('PR-000001');
+    expect(price().getByText('₹219')).toBeInTheDocument();
+    expect(price().getByText('10% off MRP')).toBeInTheDocument();
+    expect(price().getByText(/^Lowest price in the 30 days before:/)).toHaveTextContent('₹229');
+    fireEvent.click(price().getByRole('button', { name: 'About this price' }));
+    const about = within(await screen.findByRole('dialog', { name: 'About this price' }));
+    expect(about.getByText('₹229 lowest price')).toBeInTheDocument();
+    expect(about.getByText(/today's price started, \d+ \w+ to \d+ \w+\.$/)).toBeInTheDocument();
+    expect(about.getByText('₹43.80 per kg')).toBeInTheDocument();
+  });
+
+  it('a normal price, a new product and the first price each say what is compared', async () => {
+    const { unmount } = await show('PR-000003');
+    expect(price().getByText(/^Lowest price in the last 30 days:/)).toHaveTextContent('₹78');
+    unmount();
+    const eggs = await show('PR-000031');
+    expect(price().getByText(/^Lowest price since it is on sale here, \d+ \w+:/)).toHaveTextContent(
+      '₹70'
+    );
+    eggs.unmount();
+    await show('PR-000042');
+    expect(price().getByText('New at this store. There is no earlier price.')).toBeInTheDocument();
+    expect(price().queryByText(/% off/)).not.toBeInTheDocument();
+  });
+
+  it('at MRP it names the MRP, loose goods have none', async () => {
+    const { unmount } = await show('PR-000019');
+    expect(price().getByText('MRP ₹25')).toBeInTheDocument();
+    expect(price().queryByRole('button')).not.toBeInTheDocument();
+    unmount();
+    await show('PR-000009');
+    expect(price().queryByText(/MRP/)).not.toBeInTheDocument();
+  });
+
+  it('without a price the page stays, but nothing can be bought', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await show('PR-000001', shopWithoutPrices);
+    expect(heading()).toHaveTextContent('Sunrise Chakki Atta, 1 kg');
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
+    for (const button of screen.getAllByRole('button', { name: 'No price right now' })) {
+      expect(button).toBeDisabled();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
 describe('offerDelivery', () => {
   it('says when a closed store opens', async () => {
-    const { place, sizes } = await mockShop.product('PR-000002', {
+    const { place, sizes } = await pricedShop.product('PR-000002', {
       latitude: 12.9352,
       longitude: 77.6245
     });

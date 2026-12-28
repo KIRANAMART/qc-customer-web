@@ -84,13 +84,13 @@ export function CouponRow({
         <Icons.coupon className={cn(coupon.kind === 'used' && 'text-primary')} />
         {coupon.kind === 'used' && (
           <Text title={`You save ${rupees(coupon.savingPaise)} with ${code}`}>
-            {discountText(coupon.coupon)}
+            {coupon.coupon ? discountText(coupon.coupon) : 'It is on your bill.'}
           </Text>
         )}
         {coupon.kind === 'waiting' && (
           <Text title={`Add ${rupees(coupon.missingPaise)} more to use ${code}`}>
-            {discountText(coupon.coupon)} from {rupees(coupon.coupon.min_order_paise)}. It comes
-            back by itself.
+            {coupon.coupon ? `${discountText(coupon.coupon)} from` : 'It works from'}{' '}
+            {rupees(coupon.minOrderPaise)}. It comes back by itself.
           </Text>
         )}
         {coupon.kind === 'unknown' && (

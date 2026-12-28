@@ -1,6 +1,6 @@
 import type { Offer, ProductPage, ShopProduct, SizeWithSellers } from './types';
 
-/** From this on we say "% off" (KAN-372). */
+/** From this on cards and lists say "% off MRP" (KAN-372). The product page says it from 1%. */
 export const MIN_OFFER_PERCENT = 5;
 
 /** The size a card shows. Undefined only for a product that is not sold here. */

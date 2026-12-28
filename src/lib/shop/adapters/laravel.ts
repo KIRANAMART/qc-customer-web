@@ -1,7 +1,7 @@
 // The shop pages from qc-backend (KAN-372), rules in its docs/shop.md.
 import type { components } from '@kiranamart/api-customer';
 import { backendClient, callBackend, type BackendOptions } from '@/lib/api/call-backend';
-import type { CategoryNode, ShopAdapter } from '../types';
+import type { CatalogAdapter, CategoryNode } from '../types';
 import { at, filterParams } from './backend-params';
 
 function toNode({
@@ -20,7 +20,7 @@ function toNode({
   };
 }
 
-export function createLaravelShop(options: BackendOptions = {}): ShopAdapter {
+export function createLaravelShop(options: BackendOptions = {}): CatalogAdapter {
   const client = () => backendClient(options);
   return {
     async home(point) {

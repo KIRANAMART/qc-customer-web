@@ -45,9 +45,9 @@ export function SizePicker({
               onChange={() => onChoose(size)}
             />
             <strong>{sizeText(size)}</strong>
-            <span>{rupees(size.seller.price_paise)}</span>
+            {size.seller.price && <span>{rupees(size.seller.price.price_paise)}</span>}
             <span className='text-muted-foreground text-xs'>
-              {size.in_stock ? unitPriceText(size.seller) : 'Out of stock'}
+              {size.in_stock ? unitPriceText(size.seller, size.seller.price) : 'Out of stock'}
             </span>
           </label>
         ))}

@@ -1,3 +1,4 @@
+import type { OfferPrice } from '@/lib/prices/types';
 import type { Offer } from './types';
 
 const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
@@ -11,9 +12,19 @@ export function rupees(paise: number): string {
   return `₹${paise % 100 === 0 ? whole.format(paise / 100) : exact.format(paise / 100)}`;
 }
 
-/** "₹43.80 per kg", or null when it would only repeat the price. */
-export function unitPriceText({ unit_price }: Pick<Offer, 'unit_price'>): string | null {
-  return unit_price && `${rupees(unit_price.paise)} per ${unit_price.per}`;
+/** Always with paise, for the bill: 21900 -> "₹219.00". */
+export const rupeesAndPaise = (paise: number): string => `₹${exact.format(paise / 100)}`;
+
+/**
+ * "₹43.80 per kg", or null when it would only repeat the price. The catalog can be a minute older than
+ * the price: then its price per kg is of the old one and is left out too.
+ */
+export function unitPriceText(
+  { unit_price: unit }: Pick<Offer, 'unit_price'>,
+  price: Pick<OfferPrice, 'price_paise'> | null
+): string | null {
+  if (!unit || unit.of_paise !== price?.price_paise) return null;
+  return `${rupees(unit.paise)} per ${unit.per}`;
 }
 
 /** "5000-9999" -> "₹50 to ₹99", "0-4999" -> "Under ₹50", "10000-" -> "₹100 and more". */

@@ -29,7 +29,7 @@ export function SellerCard({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>({ kind: 'sellers' });
   const others = size.sellers.filter((other) => sellerKey(other) !== sellerKey(offer));
-  const cheapest = Math.min(...others.map((other) => other.price_paise));
+  const cheapest = Math.min(...others.flatMap(({ price }) => price?.price_paise ?? []));
   const show = (next: View) => {
     setView(next);
     setOpen(true);
@@ -66,7 +66,8 @@ export function SellerCard({
           className='text-primary focus-visible:ring-ring/50 flex min-h-12 items-center justify-between rounded border-t text-left text-sm font-semibold outline-none focus-visible:ring-3'
           onClick={() => show({ kind: 'sellers' })}
         >
-          {others.length} more {others.length === 1 ? 'seller' : 'sellers'} from {rupees(cheapest)}
+          {others.length} more {others.length === 1 ? 'seller' : 'sellers'}
+          {Number.isFinite(cheapest) && ` from ${rupees(cheapest)}`}
           <Icons.next className='size-4' />
         </button>
       )}

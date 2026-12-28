@@ -10,7 +10,7 @@ src/
       category/[slug]/       category page, all three levels
       search/                results for ?q= (noindex, KAN-379)
       product/[handle]/      product page, e.g. toned-milk-pr-000482
-      cart/                  frame for the coupons (noindex, KAN-447), finished by KAN-448 and KAN-85
+      cart/                  cart with coupon (KAN-447) and bill (KAN-448), noindex; items are finished by KAN-85
       (later) checkout/
       not-serviceable/       "we don't deliver here yet" + Notify me (noindex, KAN-266)
     (account)/               account/addresses (KAN-266), login, complete profile, account, reset password, verify email (noindex, KAN-168)
@@ -33,7 +33,9 @@ src/
     shop/                    home, category and product data: adapters (mock | laravel), list query, texts, sitemap
     search/                  search data: adapters (mock | laravel), words, recent searches of this device
     coupons/                 coupons: adapters (mock | laravel), texts, one message for each reason
-    cart/                    cart (mock only, KAN-85), the coupon of the cart
+    prices/                  prices of the shop pages, price block texts (KAN-448)
+    bill/                    the quote of the backend and the views of the bill (KAN-448)
+    cart/                    cart (mock only, KAN-85), its coupon, changed prices
     places/  addresses/  service-requests/   place search, address book, Notify me: one adapter folder each
   proxy.ts                   X-Request-Id + security headers on every response
   styles/globals.css         Tailwind + design system CSS only
@@ -85,6 +87,22 @@ e2e/                         Playwright smoke tests on the production build
 - Recent searches (`lib/search/recent-searches.ts`) stay in localStorage of this device: 10 searches, 90 days, only when something was found. Logging out deletes them. They are never sent to us.
 - "How we sort results" (`how-we-sort-results.tsx`) must say what `SearchSort` in the backend does. Change both together.
 
+## Prices (KAN-448)
+- The catalog says what is sold, the price service says what it costs. `getShop()` and `getSearch()` join both on our server (`lib/prices/with-prices.ts`), with one more backend call for a page. `getCatalog()` has no prices: for the sitemap and for counts.
+- Types keep them apart: only `CatalogOffer` has `price_paise`, the screens get `Offer` with `price: OfferPrice | null`. Never show a price of the catalog.
+- `price: null` means that the prices could not be loaded. The page stays, nothing can be added.
+- "% off MRP" and the lowest price of 30 days are decided by the backend. The words are in `lib/prices/price-text.ts`.
+- Mock: the cookie `qc_mock_prices=fail` is a price service that is down.
+
+## Bill and changed prices (KAN-448)
+- **No price math in the browser.** `lib/bill/view.ts` and `lib/cart/page-view.ts` turn the quote of the backend into views with ready amounts, on our server. Components only format paise.
+- `features/bill`: `Bill` (the lines) is for the cart, the checkout and the order page. `BillSection` adds loading, failure and "About the fees". The fee table comes from the settings of the place.
+- `loadCartPage` (`lib/cart/load.ts`) asks for the quote with the coupon and with what the customer saw last (price of each line, fees). The answer has the changes and says if they need a yes.
+- The yes names the prices by a stamp (`lib/cart/seen-prices.ts`). `POST /api/cart/prices` asks for the quote again and refuses an old stamp with 409 `PRICES_CHANGED`. Only lower prices are saved without a question (`useSeenOnce`).
+- Every change of the cart calls `useCartReload().reload()`: the server works out the new bill, until then no old amount is shown and all buttons are locked.
+- "Continue" goes through `use-continue.ts`; the checkout (KAN-552) opens there.
+- For KAN-85: a real cart adapter needs `setQuantity` and `saveSeen` (`lib/cart/types.ts`). Test carts: `lib/cart/adapters/mock-carts.ts`, chosen by the cookie `qc_mock_cart`.
+
 ## Coupons in the cart (KAN-447)
 - `CartCoupon` (`features/coupons/components/cart-coupon.tsx`) is everything about coupons: the row, the sheet and the bar "taken off". It gets the coupon of the cart from the server (`loadCartPage`, `lib/cart/load.ts`) as one of five states: none, used, waiting, taken off, unknown.
 - After Use or Remove the page is loaded again (`router.refresh()`), so row and bill always show what the server says. **The browser never works out a discount.**
@@ -92,7 +110,7 @@ e2e/                         Playwright smoke tests on the production build
 - Only the minimum missing: the coupon waits and comes back by itself. Any other reason: a bar says it once and the cart forgets the code.
 - Texts for the reasons are in `lib/coupons/problem-text.ts`, one for each code of the backend. A new code there is a type error here.
 - The code is in the cookie `qc_cust_coupon` until the backend keeps the cart (KAN-554). Then `lib/cart/coupon-cookie.ts` and the empty cart in `lib/cart/adapters/index.ts` go away.
-- Test codes and carts of the mock: top of `lib/coupons/adapters/mock.ts` and `lib/cart/adapters/mock.ts`.
+- Test codes and carts of the mock: top of `lib/coupons/adapters/mock.ts` and `lib/cart/adapters/mock-carts.ts`.
 
 ## SEO rules
 - Every page exports `generateMetadata` (or `metadata`) built with `buildMetadata(getSiteConfig(), { title, description, path })`.

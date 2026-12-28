@@ -1,6 +1,7 @@
 import { Toaster } from '@kiranamart/ui-web';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CartReloadProvider } from '@/features/cart/hooks/cart-reload';
 import { toCouponInCart } from '@/lib/cart/coupon-in-cart';
 import { mockCoupons } from '@/lib/coupons/adapters/mock';
 import type { CouponContext, CouponInCart } from '@/lib/coupons/types';
@@ -46,7 +47,9 @@ function api(answers: Parameters<typeof stubApi>[0] = {}) {
 const show = (coupon: CouponInCart = { kind: 'none' }, total = TOTAL) =>
   renderWithQuery(
     <>
-      <CartCoupon coupon={coupon} itemTotalPaise={total} />
+      <CartReloadProvider>
+        <CartCoupon coupon={coupon} itemTotalPaise={total} />
+      </CartReloadProvider>
       <Toaster />
     </>
   );

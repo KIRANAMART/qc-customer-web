@@ -9,17 +9,16 @@ import { hasStore, type GeoPoint } from '@/lib/location/types';
 import type { ShopFilters, ShopSort } from '../list-query';
 import { MIN_OFFER_PERCENT, shownSize } from '../product';
 import type {
+  CatalogAdapter,
+  CatalogHomeFeed,
+  CatalogOffer,
+  CatalogProduct,
+  CatalogProductPage,
   CategoryNode,
   FilterMenu,
-  HomeFeed,
   MenuCategory,
-  Offer,
-  ProductPage,
   Seller,
-  ShopAdapter,
-  ShopPlace,
-  ShopProduct,
-  SizeWithSellers
+  ShopPlace
 } from '../types';
 import { CATEGORIES, PRODUCTS, VENDORS, type MockCategory, type MockProduct } from './mock-data';
 import { brokenPicture, picture } from './mock-pictures';
@@ -86,7 +85,11 @@ export function mockPlace(point: GeoPoint | null): ShopPlace {
 
 // ---------- products
 
-function offer(size: MockProduct['sizes'][number], place: ShopPlace, vendor: number | null): Offer {
+function offer(
+  size: MockProduct['sizes'][number],
+  place: ShopPlace,
+  vendor: number | null
+): CatalogOffer {
   const shop = vendor === null ? null : VENDORS[vendor]!;
   const paise = (size.price + (vendor === null ? 0 : (vendor + 1) * 6)) * 100;
   const factor = paise / (size.price * 100);
@@ -106,7 +109,7 @@ function offer(size: MockProduct['sizes'][number], place: ShopPlace, vendor: num
   };
 }
 
-function sizesOf(product: MockProduct, place: ShopPlace): SizeWithSellers[] {
+export function sizesOf(product: MockProduct, place: ShopPlace): CatalogProductPage['sizes'] {
   if (product.notSold) return [];
   const vendors = product.vendor === undefined ? (product.alsoVendors ?? []) : [product.vendor];
   const sellers = [
@@ -133,7 +136,7 @@ function sizesOf(product: MockProduct, place: ShopPlace): SizeWithSellers[] {
 
 const numberOf = (product: MockProduct) => `PR-${String(product.number).padStart(6, '0')}`;
 
-export function toShopProduct(product: MockProduct, place: ShopPlace): ShopProduct {
+export function toShopProduct(product: MockProduct, place: ShopPlace): CatalogProduct {
   const sizes = sizesOf(product, place);
   const shown = sizes.find((s) => s.in_stock) ?? sizes[0];
   return {
@@ -155,9 +158,9 @@ export function toShopProduct(product: MockProduct, place: ShopPlace): ShopProdu
 
 export interface Item {
   source: MockProduct;
-  shown: ShopProduct;
+  shown: CatalogProduct;
   price: number;
-  offer: Offer;
+  offer: CatalogOffer;
 }
 
 /** What is sold at the place in these categories, best first ("Recommended"). */
@@ -286,7 +289,7 @@ export function sorted(items: Item[], sort: ShopSort): Item[] {
 const notFound = () => new ApiError('NOT_FOUND', { message: 'Not found.' });
 const down = () => new ApiError('SERVER_ERROR', { message: 'The server could not be reached.' });
 
-function home(place: ShopPlace): HomeFeed {
+function home(place: ShopPlace): CatalogHomeFeed {
   const inStock = (category: MockCategory | null) =>
     rangeOf(place, category).filter((item) => item.shown.in_stock);
   const least = place.store ? 4 : 1;
@@ -315,7 +318,7 @@ function home(place: ShopPlace): HomeFeed {
 
 const detail = (code: string, name: string, display: string) => ({ code, name, display });
 
-function productPage(product: MockProduct, place: ShopPlace): ProductPage {
+function productPage(product: MockProduct, place: ShopPlace): CatalogProductPage {
   const { shown_size_id, sizes: _cardSizes, ...fields } = toShopProduct(product, place);
   const sizes = sizesOf(product, place);
   const path = pathTo(product.category);
@@ -385,7 +388,7 @@ function seller(vendorId: string): Seller {
   };
 }
 
-export const mockShop: ShopAdapter = {
+export const mockShop: CatalogAdapter = {
   home: async (point) => home(mockPlace(point)),
   categories: async () => CATEGORIES.map(toNode),
   async category(slug, { sort, page, filters }, point, perPage = PER_PAGE) {
